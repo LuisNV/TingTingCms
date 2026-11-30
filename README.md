@@ -35,15 +35,7 @@ Khởi động lại Vite rồi đăng nhập bằng email hoặc số điện t
 
 CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout` và `/admin/vocab`. Danh sách tải theo trang, từ mới dùng POST, chỉnh sửa và thay đổi trạng thái dùng PUT kèm revision. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Mục bài nghe tiếp tục lưu cục bộ.
 
-**Bài nghe từ YouTube:** trong *Bài nghe → Thêm bài nghe → Video* chọn "Dán link YouTube" (hoặc vẫn tải tệp lên như cũ). Luồng: dán link → chọn đoạn (≤ 3 phút, nút *Lấy mốc hiện tại*) → nhập câu (dán bản chép lời YouTube, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Trình phát dùng YouTube IFrame Player API; bài lưu ID video và mốc đầu/cuối đoạn, mốc câu tính từ đầu đoạn (câu ở 04:27 trong đoạn bắt đầu 04:20 hiển thị 00:07). Nút **Tạo transcript** hiện ngay khi link hợp lệ: CMS gọi máy chủ, máy chủ lấy phụ đề tiếng Trung của video, không có thì nhận dạng giọng nói, rồi CMS cho xem trước và chọn câu trong đoạn như khi dán transcript. Trình duyệt không tự lấy được phụ đề YouTube nên tính năng này cần Workhub cung cấp:
-
-```
-POST /admin/youtube/transcripts   {videoId, language: "zh", start, end}   (start/end: giây trên video gốc, null = cả video)
-→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end, text}]}}
-404: không có phụ đề và không nhận dạng được · 413: đoạn quá dài để nhận dạng · 403: không có quyền
-```
-
-Ở chế độ dữ liệu cục bộ nút bị tắt và có lời nhắc dán bản chép lời thay. API lưu thêm `video_source` và `youtube: {url, video_id, title, video_duration, clip_start, clip_end}`.
+**Bài nghe từ YouTube:** trong *Bài nghe → Thêm bài nghe → Video* chọn "Dán link YouTube" (hoặc vẫn tải tệp lên như cũ). Luồng: dán link → chọn đoạn (≤ 3 phút, nút *Lấy mốc hiện tại*) → nhập câu (dán bản chép lời YouTube, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Trình phát dùng YouTube IFrame Player API; bài lưu ID video và mốc đầu/cuối đoạn, mốc câu tính từ đầu đoạn (câu ở 04:27 trong đoạn bắt đầu 04:20 hiển thị 00:07). API lưu thêm `video_source` và `youtube: {url, video_id, title, video_duration, clip_start, clip_end}`.
 
 Đường dẫn: `/login`, `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
 

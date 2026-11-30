@@ -99,7 +99,7 @@ export function SentencesSection({ vm }: { vm: LessonEditorViewModel }) {
           </button>
           <button className="btn text sm" type="button" aria-expanded={vm.panel === 'json'} onClick={() => vm.togglePanel('json')}>Xem JSON</button>
         </div>
-        {vm.panel === 'paste' && <PastePanel key={vm.panelKey} vm={vm} />}
+        {vm.panel === 'paste' && <PastePanel vm={vm} />}
         {vm.panel === 'json' && <JsonPanel vm={vm} />}
       </div>
       {vm.timingMessage && <span className="err-msg" style={{ paddingLeft: 4 }}>{vm.timingMessage}</span>}

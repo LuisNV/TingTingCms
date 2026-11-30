@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { toClock, toTimecode } from '@/shared/lib/time';
 import { SentenceImportError } from '../../domain/services/sentenceImport';
-import { parseCues, previewCues, type Cue, type CuePreview } from '../../domain/services/transcriptImport';
+import { parseCues, previewCues, type CuePreview } from '../../domain/services/transcriptImport';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
 
 const PLACEHOLDER = `[
@@ -10,7 +10,7 @@ const PLACEHOLDER = `[
     {"start": 6.0, "end": 8.1, "text": "十五块。"}
 ]`;
 
-type ImportTab = 'generated' | 'transcript' | 'subtitle' | 'json';
+type ImportTab = 'transcript' | 'subtitle' | 'json';
 
 const TABS: { value: ImportTab; label: string }[] = [
   { value: 'transcript', label: 'Dán transcript YouTube' },
@@ -25,36 +25,22 @@ const TRANSCRIPT_PLACEHOLDER = `4:22
 
 /** Nhập nhiều câu: transcript YouTube, tệp phụ đề, hoặc JSON / từng dòng như trước. */
 export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
-  const generated = vm.isYouTube ? vm.transcript.result : null;
-  const [tab, setTab] = useState<ImportTab>(generated ? 'generated' : vm.isYouTube ? 'transcript' : 'json');
-  const tabs = generated ? [{ value: 'generated' as const, label: 'Transcript tự tạo' }, ...TABS] : TABS;
-  const ref = useRef<HTMLDivElement>(null);
-  // Mở từ nút "Tạo transcript" ở trên → cuộn tới bảng xem trước.
-  useEffect(() => {
-    if (generated) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const [tab, setTab] = useState<ImportTab>(vm.isYouTube ? 'transcript' : 'json');
   return (
-    <div className="panel" ref={ref}>
+    <div className="panel">
       <div className="seg-tabs" role="tablist" aria-label="Nguồn câu">
-        {tabs.map((t) => (
+        {TABS.map((t) => (
           <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)}>
             {t.label}
           </button>
         ))}
       </div>
-      {tab === 'json' ? (
-        <JsonLinesImport vm={vm} />
-      ) : tab === 'generated' && generated ? (
-        <CueImport key={tab} vm={vm} preset={generated.cues} presetNote={vm.transcript.sourceLabel} />
-      ) : (
-        <CueImport key={tab} vm={vm} fromFile={tab === 'subtitle'} />
-      )}
+      {tab === 'json' ? <JsonLinesImport vm={vm} /> : <CueImport key={tab} vm={vm} fromFile={tab === 'subtitle'} />}
     </div>
   );
 }
 
-function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEditorViewModel; fromFile?: boolean; preset?: Cue[]; presetNote?: string | null }) {
+function CueImport({ vm, fromFile }: { vm: LessonEditorViewModel; fromFile: boolean }) {
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
   const [replace, setReplace] = useState(true);
@@ -62,7 +48,6 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
   const { start: segStart, end: segEnd } = vm.segment;
 
   const parsed = useMemo(() => {
-    if (preset) return { rows: previewCues(preset, segStart, segEnd), error: null as string | null };
     if (!text.trim()) return { rows: [] as CuePreview[], error: null as string | null };
     try {
       return { rows: previewCues(parseCues(text), segStart, segEnd), error: null };
@@ -70,7 +55,7 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
       if (e instanceof SentenceImportError) return { rows: [], error: e.message };
       throw e;
     }
-  }, [text, segStart, segEnd, preset]);
+  }, [text, segStart, segEnd]);
 
   const chosen = parsed.rows.filter((r) => r.inRange && !excluded.has(r.index));
   const outCount = parsed.rows.filter((r) => !r.inRange).length;
@@ -87,9 +72,7 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
         <p className="hint" style={{ margin: 0 }}>Chưa chọn đoạn bài nghe: giữ nguyên mốc của video gốc.</p>
       ) : null}
 
-      {preset ? (
-        <p className="hint" style={{ margin: 0 }}>Tạo từ {presetNote}.</p>
-      ) : fromFile ? (
+      {fromFile ? (
         <label className={clsx('upload', fileName && 'has')}>
           <span className="txt"><b>{fileName || 'Chọn tệp phụ đề'}</b><small>.srt hoặc .vtt, mã hoá UTF-8</small></span>
           <span className="btn sm">Chọn tệp</span>

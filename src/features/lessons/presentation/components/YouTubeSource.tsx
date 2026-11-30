@@ -52,8 +52,6 @@ export function YouTubeSource({ vm }: { vm: LessonEditorViewModel }) {
         </div>
       </div>
 
-      {st.kind === 'ok' && <TranscriptBar vm={vm} />}
-
       <div className="player">
         <div className="player-frame">
           <div ref={yt.playerRef} />
@@ -85,42 +83,5 @@ export function YouTubeSource({ vm }: { vm: LessonEditorViewModel }) {
         </div>
       </div>
     </>
-  );
-}
-
-/** Nút tạo transcript ngay sau khi link hợp lệ. */
-function TranscriptBar({ vm }: { vm: LessonEditorViewModel }) {
-  const t = vm.transcript;
-  const hasClip = vm.preview.youtube?.start != null && vm.preview.youtube?.end != null;
-  return (
-    <div className="tr-bar" aria-live="polite">
-      <div className="tr-text">
-        <b>Transcript</b>
-        {t.isGenerating ? (
-          <span className="link-msg checking"><Spinner />Đang tạo transcript… Video không có phụ đề có thể mất 1–2 phút.</span>
-        ) : t.error ? (
-          <span className="link-msg error">{t.error}</span>
-        ) : t.result ? (
-          <span className="hint">Đã tạo {t.result.cues.length} câu từ {t.sourceLabel}.</span>
-        ) : !t.canGenerate ? (
-          <span className="hint">Cần kết nối máy chủ Workhub để tạo tự động. Trong lúc này hãy dán bản chép lời ở mục Các câu.</span>
-        ) : (
-          <span className="hint">
-            Lấy phụ đề tiếng Trung của video; không có thì nhận dạng giọng nói.{hasClip ? ' Chỉ lấy trong đoạn đã chọn.' : ' Nên chọn đoạn bài nghe trước để tạo nhanh hơn.'}
-          </span>
-        )}
-      </div>
-      {t.result && !t.isGenerating && (
-        <button type="button" className="btn sm" onClick={t.open}>Xem và chọn câu</button>
-      )}
-      <button
-        type="button"
-        className="btn primary sm"
-        onClick={t.generate}
-        disabled={!t.canGenerate || t.isGenerating}
-      >
-        {t.isGenerating ? 'Đang tạo…' : t.result ? 'Tạo lại' : 'Tạo transcript'}
-      </button>
-    </div>
   );
 }

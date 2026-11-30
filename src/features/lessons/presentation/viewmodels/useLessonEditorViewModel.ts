@@ -12,8 +12,7 @@ import { cuesToSentences, type Cue } from '../../domain/services/transcriptImpor
 import { exportSentencesJson } from '../../domain/services/sentenceExport';
 import { importSentences, SentenceImportError } from '../../domain/services/sentenceImport';
 import { nextBlankSentence, timingSummary, validateTimings } from '../../domain/services/sentenceTiming';
-import { TRANSCRIPT_SOURCE_LABEL, type GeneratedTranscript } from '../../domain/entities/Transcript';
-import { useCanGenerateTranscript, useGenerateTranscriptMutation, useSaveLessonMutation } from '../queries/lessonQueries';
+import { useSaveLessonMutation } from '../queries/lessonQueries';
 import { useYouTubeClipViewModel } from './useYouTubeClipViewModel';
 
 export type LessonForm = Lesson;
@@ -44,30 +43,6 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const isYouTube = preview.source === 'youtube';
   const durationSec = lessonDurationSec(preview);
   const yt = useYouTubeClipViewModel(form, sentences, isYouTube);
-
-  // Tạo transcript từ video YouTube (qua máy chủ).
-  const canGenerate = useCanGenerateTranscript();
-  const genMutation = useGenerateTranscriptMutation();
-  const [generated, setGenerated] = useState<{ videoId: string; transcript: GeneratedTranscript } | null>(null);
-  const [genError, setGenError] = useState<string | null>(null);
-  const [panelKey, setPanelKey] = useState(0);
-  const videoId = preview.youtube?.videoId ?? '';
-  const currentGenerated = generated?.videoId === videoId ? generated.transcript : null;
-  useEffect(() => setGenError(null), [videoId]);
-
-  async function generateTranscript() {
-    const c = getValues('youtube');
-    setGenError(null);
-    const res = await genMutation.mutateAsync({ videoId: c.videoId, language: 'zh', start: c.start, end: c.end });
-    if (!res.ok) {
-      setGenError(res.message);
-      return;
-    }
-    setGenerated({ videoId: c.videoId, transcript: res.transcript });
-    setPanel('paste');
-    setPanelKey((k) => k + 1);
-    toast(`Đã tạo ${res.transcript.cues.length} câu, chọn câu cần lấy rồi đưa vào danh sách`);
-  }
 
   // Nguồn YouTube: thời lượng bài = độ dài đoạn đã chọn.
   const clipLen = preview.youtube ? clipLength(preview.youtube) : null;
@@ -181,19 +156,6 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     preview,
     isYouTube,
     yt,
-    transcript: {
-      canGenerate,
-      isGenerating: genMutation.isPending,
-      error: genError,
-      result: currentGenerated,
-      sourceLabel: currentGenerated ? TRANSCRIPT_SOURCE_LABEL[currentGenerated.source] : null,
-      generate: generateTranscript,
-      open: () => {
-        setPanel('paste');
-        setPanelKey((k) => k + 1);
-      },
-    },
-    panelKey,
     setSource: (s: VideoSource) => setValue('source', s, { shouldDirty: true }),
     /** Đoạn bài nghe dùng để lọc câu khi nhập transcript */
     segment: isYouTube ? { start: preview.youtube?.start ?? 0, end: preview.youtube?.end ?? null } : { start: 0, end: null },
