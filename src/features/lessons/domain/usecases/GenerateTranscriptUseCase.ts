@@ -1,9 +1,9 @@
-import { TranscriptError, type GeneratedTranscript } from '../entities/Transcript';
+import { TranscriptError, type GeneratedTranscript, type TranscriptErrorCode } from '../entities/Transcript';
 import type { TranscriptRepository, TranscriptRequest } from '../repositories/TranscriptRepository';
 
 export type GenerateTranscriptResult =
   | { ok: true; transcript: GeneratedTranscript }
-  | { ok: false; message: string };
+  | { ok: false; code: TranscriptErrorCode | 'invalid'; message: string };
 
 const MESSAGES: Record<TranscriptError['code'], string> = {
   not_configured: 'Tạo transcript cần kết nối máy chủ Workhub (đặt VITE_API_URL). Trong lúc này hãy dán bản chép lời hoặc tệp phụ đề.',
@@ -16,15 +16,15 @@ export class GenerateTranscriptUseCase {
   constructor(private readonly repo: TranscriptRepository) {}
 
   async execute(req: TranscriptRequest): Promise<GenerateTranscriptResult> {
-    if (!req.videoId) return { ok: false, message: 'Dán link YouTube hợp lệ trước.' };
+    if (!req.videoId) return { ok: false, code: 'invalid', message: 'Dán link YouTube hợp lệ trước.' };
     try {
       const transcript = await this.repo.generate(req);
       const cues = transcript.cues.filter((c) => c.text.trim()).sort((a, b) => a.start - b.start);
-      if (!cues.length) return { ok: false, message: MESSAGES.unavailable };
+      if (!cues.length) return { ok: false, code: 'unavailable', message: MESSAGES.unavailable };
       return { ok: true, transcript: { ...transcript, cues } };
     } catch (e) {
-      if (e instanceof TranscriptError) return { ok: false, message: e.message !== e.code ? e.message : MESSAGES[e.code] };
-      return { ok: false, message: MESSAGES.network };
+      if (e instanceof TranscriptError) return { ok: false, code: e.code, message: e.message !== e.code ? e.message : MESSAGES[e.code] };
+      return { ok: false, code: 'network', message: MESSAGES.network };
     }
   }
 }

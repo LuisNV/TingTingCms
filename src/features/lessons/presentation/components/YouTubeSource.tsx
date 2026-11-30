@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { toClock } from '@/shared/lib/time';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
 
 const Check = () => (
@@ -88,39 +89,58 @@ export function YouTubeSource({ vm }: { vm: LessonEditorViewModel }) {
   );
 }
 
-/** Nút tạo transcript ngay sau khi link hợp lệ. */
+/** Khung "Transcript" ngay dưới ô link: tạo, đang tạo, đã tạo, không tạo được. */
 function TranscriptBar({ vm }: { vm: LessonEditorViewModel }) {
   const t = vm.transcript;
-  const hasClip = vm.preview.youtube?.start != null && vm.preview.youtube?.end != null;
+  const clip = vm.preview.youtube;
+  const hasClip = clip?.start != null && clip?.end != null;
+  const err = !t.isGenerating ? t.error : null;
+  const tone = err ? (err.code === 'too_long' ? 'warn' : 'bad') : '';
+
   return (
-    <div className="tr-bar" aria-live="polite">
+    <div className={clsx('tr-bar', tone)} aria-live="polite">
       <div className="tr-text">
         <b>Transcript</b>
         {t.isGenerating ? (
-          <span className="link-msg checking"><Spinner />Đang tạo transcript… Video không có phụ đề có thể mất 1–2 phút.</span>
-        ) : t.error ? (
-          <span className="link-msg error">{t.error}</span>
+          <span className="link-msg checking">
+            <Spinner />Đang tạo transcript… Video không có phụ đề có thể mất 1–2 phút. Vẫn soạn các phần khác được.
+          </span>
+        ) : err ? (
+          <span className={clsx('tr-err', tone)}>{err.message}</span>
         ) : t.result ? (
-          <span className="hint">Đã tạo {t.result.cues.length} câu từ {t.sourceLabel}.</span>
+          <>
+            <span className="tr-done">
+              Đã tạo {t.result.cues.length} câu{hasClip ? `, ${t.inRangeCount} câu nằm trong đoạn` : ''}.
+            </span>
+            <span className={clsx('pill', t.needsReview ? 'warn' : 'ok')}>{t.sourceLabel}</span>
+          </>
         ) : !t.canGenerate ? (
           <span className="hint">Cần kết nối máy chủ Workhub để tạo tự động. Trong lúc này hãy dán bản chép lời ở mục Các câu.</span>
         ) : (
           <span className="hint">
-            Lấy phụ đề tiếng Trung của video; không có thì nhận dạng giọng nói.{hasClip ? ' Chỉ lấy trong đoạn đã chọn.' : ' Nên chọn đoạn bài nghe trước để tạo nhanh hơn.'}
+            Lấy phụ đề tiếng Trung của video; không có thì nhận dạng giọng nói.
+            {hasClip ? ` Chỉ lấy trong đoạn đã chọn (${vm.yt.startText}–${toClock(clip!.end!)}).` : ' Nên chọn đoạn bài nghe trước để tạo nhanh hơn.'}
           </span>
         )}
       </div>
-      {t.result && !t.isGenerating && (
-        <button type="button" className="btn sm" onClick={t.open}>Xem và chọn câu</button>
+
+      {t.isGenerating ? (
+        <button type="button" className="btn primary sm" disabled>Đang tạo…</button>
+      ) : err?.code === 'too_long' ? (
+        <button type="button" className="btn sm" onClick={t.goToClip}>Tới mục chọn đoạn</button>
+      ) : err ? (
+        <>
+          <button type="button" className="btn sm" onClick={t.pasteInstead}>Dán transcript</button>
+          <button type="button" className="btn primary sm" onClick={t.generate} disabled={!t.canGenerate}>Thử lại</button>
+        </>
+      ) : t.result ? (
+        <>
+          <button type="button" className="btn sm" onClick={t.generate}>Tạo lại</button>
+          <button type="button" className="btn primary sm" onClick={t.open}>Xem và chọn câu</button>
+        </>
+      ) : (
+        <button type="button" className="btn primary sm" onClick={t.generate} disabled={!t.canGenerate}>Tạo transcript</button>
       )}
-      <button
-        type="button"
-        className="btn primary sm"
-        onClick={t.generate}
-        disabled={!t.canGenerate || t.isGenerating}
-      >
-        {t.isGenerating ? 'Đang tạo…' : t.result ? 'Tạo lại' : 'Tạo transcript'}
-      </button>
     </div>
   );
 }

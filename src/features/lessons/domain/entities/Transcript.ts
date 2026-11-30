@@ -18,8 +18,11 @@ export class TranscriptError extends Error {
   }
 }
 
+/** Nhãn nguồn: phụ đề do người làm thì tin được; hai nguồn còn lại cần nghe lại. */
 export const TRANSCRIPT_SOURCE_LABEL: Record<TranscriptSource, string> = {
-  captions: 'phụ đề tiếng Trung của video',
-  auto_captions: 'phụ đề tự động của YouTube, nên nghe lại để sửa',
-  speech: 'nhận dạng giọng nói, nên nghe lại để sửa',
+  captions: 'Phụ đề của video',
+  auto_captions: 'Phụ đề tự động · nên nghe lại để sửa',
+  speech: 'Nhận dạng giọng nói · nên nghe lại để sửa',
 };
+
+export const needsReview = (s: TranscriptSource) => s !== 'captions';

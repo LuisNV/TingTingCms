@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { Icon } from '@/shared/ui';
 import { toClock, toTimecode } from '@/shared/lib/time';
 import { SentenceImportError } from '../../domain/services/sentenceImport';
 import { parseCues, previewCues, type Cue, type CuePreview } from '../../domain/services/transcriptImport';
@@ -10,7 +11,7 @@ const PLACEHOLDER = `[
     {"start": 6.0, "end": 8.1, "text": "十五块。"}
 ]`;
 
-type ImportTab = 'generated' | 'transcript' | 'subtitle' | 'json';
+import type { ImportTab } from '../viewmodels/useLessonEditorViewModel';
 
 const TABS: { value: ImportTab; label: string }[] = [
   { value: 'transcript', label: 'Dán transcript YouTube' },
@@ -26,7 +27,9 @@ const TRANSCRIPT_PLACEHOLDER = `4:22
 /** Nhập nhiều câu: transcript YouTube, tệp phụ đề, hoặc JSON / từng dòng như trước. */
 export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
   const generated = vm.isYouTube ? vm.transcript.result : null;
-  const [tab, setTab] = useState<ImportTab>(generated ? 'generated' : vm.isYouTube ? 'transcript' : 'json');
+  const [tab, setTab] = useState<ImportTab>(
+    vm.importTab && (vm.importTab !== 'generated' || generated) ? vm.importTab : generated ? 'generated' : vm.isYouTube ? 'transcript' : 'json',
+  );
   const tabs = generated ? [{ value: 'generated' as const, label: 'Transcript tự tạo' }, ...TABS] : TABS;
   const ref = useRef<HTMLDivElement>(null);
   // Mở từ nút "Tạo transcript" ở trên → cuộn tới bảng xem trước.
@@ -46,7 +49,7 @@ export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
       {tab === 'json' ? (
         <JsonLinesImport vm={vm} />
       ) : tab === 'generated' && generated ? (
-        <CueImport key={tab} vm={vm} preset={generated.cues} presetNote={vm.transcript.sourceLabel} />
+        <CueImport key={tab} vm={vm} preset={generated.cues} presetNote={vm.transcript.sourceLabel} presetReview={vm.transcript.needsReview} />
       ) : (
         <CueImport key={tab} vm={vm} fromFile={tab === 'subtitle'} />
       )}
@@ -54,7 +57,9 @@ export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
   );
 }
 
-function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEditorViewModel; fromFile?: boolean; preset?: Cue[]; presetNote?: string | null }) {
+function CueImport({
+  vm, fromFile = false, preset, presetNote, presetReview,
+}: { vm: LessonEditorViewModel; fromFile?: boolean; preset?: Cue[]; presetNote?: string | null; presetReview?: boolean }) {
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
   const [replace, setReplace] = useState(true);
@@ -74,6 +79,8 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
 
   const chosen = parsed.rows.filter((r) => r.inRange && !excluded.has(r.index));
   const outCount = parsed.rows.filter((r) => !r.inRange).length;
+  const inCount = parsed.rows.length - outCount;
+  const canPlay = vm.isYouTube && vm.yt.playerReady;
   const segLabel = vm.isYouTube && vm.preview.youtube?.start != null
     ? `${toClock(segStart)}–${segEnd != null ? toClock(segEnd) : '…'}`
     : null;
@@ -82,13 +89,16 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
   return (
     <>
       {segLabel ? (
-        <p className="hint" style={{ margin: 0 }}>Chỉ lấy câu trong đoạn <b>{segLabel}</b>, mốc đổi về tính từ đầu đoạn.</p>
+        <p className="hint" style={{ margin: 0, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          {preset && presetNote && <span className={`pill ${presetReview ? 'warn' : 'ok'}`}>{presetNote}</span>}
+          <span>Chỉ lấy câu trong đoạn <b>{segLabel}</b>, mốc đổi về tính từ đầu đoạn.</span>
+        </p>
       ) : vm.isYouTube ? (
         <p className="hint" style={{ margin: 0 }}>Chưa chọn đoạn bài nghe: giữ nguyên mốc của video gốc.</p>
       ) : null}
 
       {preset ? (
-        <p className="hint" style={{ margin: 0 }}>Tạo từ {presetNote}.</p>
+        !segLabel && presetNote && <span className={`pill ${presetReview ? 'warn' : 'ok'}`} style={{ alignSelf: 'flex-start' }}>{presetNote}</span>
       ) : fromFile ? (
         <label className={clsx('upload', fileName && 'has')}>
           <span className="txt"><b>{fileName || 'Chọn tệp phụ đề'}</b><small>.srt hoặc .vtt, mã hoá UTF-8</small></span>
@@ -128,14 +138,18 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
       {parsed.rows.length > 0 && (
         <>
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
-            <b style={{ fontSize: 14 }}>Xem trước: {chosen.length} câu</b>
-            {outCount > 0 && <span className="hint">{outCount} câu ngoài đoạn sẽ bỏ qua</span>}
+            <b style={{ fontSize: 14 }}>Xem trước: {chosen.length} câu được chọn</b>
+            <span className="hint">
+              {inCount} câu trong đoạn{outCount > 0 ? ` · ${outCount} câu ngoài đoạn sẽ bỏ qua` : ''}
+            </span>
           </div>
           <div className="import-preview">
             <div className="ip-scroll">
-              <div className="ip-head"><span /><span>{vm.isYouTube ? 'YouTube' : 'Mốc gốc'}</span><span>Trong bài</span><span>Câu</span><span>Trạng thái</span></div>
+              <div className={clsx('ip-head', canPlay && 'play')}>
+                <span /><span>{vm.isYouTube ? 'YouTube' : 'Mốc gốc'}</span><span>Trong bài</span><span>Câu</span>{canPlay && <span />}<span>Trạng thái</span>
+              </div>
               {parsed.rows.map((r) => (
-                <label key={r.index} className={clsx('ip-row', !r.inRange && 'out')}>
+                <label key={r.index} className={clsx('ip-row', canPlay && 'play', (!r.inRange || excluded.has(r.index)) && 'out')}>
                   <input
                     type="checkbox"
                     disabled={!r.inRange}
@@ -152,11 +166,30 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
                   <span className="tc">{toClock(r.cue.start)}</span>
                   <b className="tc">{r.lessonStart != null ? toTimecode(r.lessonStart) : '—'}</b>
                   <span className="zh" lang="zh-CN">{r.cue.text}</span>
-                  <span className="ip-badge">{r.inRange ? 'Trong đoạn' : 'Ngoài đoạn'}</span>
+                  {canPlay && (
+                    <button
+                      type="button"
+                      className="ip-play"
+                      aria-label={`Nghe câu ${r.cue.text}`}
+                      title="Nghe câu này"
+                      style={{ visibility: r.inRange ? 'visible' : 'hidden' }}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const next = parsed.rows[r.index + 1]?.cue.start;
+                        vm.yt.playAt(r.cue.start, r.cue.end ?? (next != null ? next - 0.4 : null));
+                      }}
+                    >
+                      <Icon name="spk" width={14} height={14} />
+                    </button>
+                  )}
+                  <span className="ip-badge">{!r.inRange ? 'Ngoài đoạn' : excluded.has(r.index) ? 'Đã bỏ chọn' : 'Trong đoạn'}</span>
                 </label>
               ))}
             </div>
           </div>
+          {canPlay && (
+            <p className="note" style={{ paddingBlock: 8 }}>Bấm loa để nghe câu trước khi chọn. Bỏ chọn câu nghe sai hoặc không cần.</p>
+          )}
           {example && segStart > 0 && (
             <p className="note">
               Ví dụ: câu ở <b>{toClock(example.cue.start)}</b> trên YouTube thành <b>{toTimecode(example.lessonStart!)}</b> trong bài. Pinyin và nghĩa điền tiếp trong danh sách câu.
@@ -167,6 +200,7 @@ function CueImport({ vm, fromFile = false, preset, presetNote }: { vm: LessonEdi
               <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
               Thay danh sách câu hiện tại
             </label>
+            <button type="button" className="btn sm" onClick={vm.closePanel}>Đóng</button>
             <button type="button" className="btn primary sm" disabled={!chosen.length} onClick={() => vm.importCues(chosen.map((r) => r.cue), replace)}>
               Đưa {chosen.length} câu vào danh sách
             </button>

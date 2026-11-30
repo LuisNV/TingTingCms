@@ -108,6 +108,11 @@ export function useYouTubeClipViewModel(form: UseFormReturn<Lesson>, sentences: 
     /** Mốc của câu trên video gốc */
     ytTime: (start: number | null | undefined) => (start == null ? '--:--' : toClock(segStart + start)),
     playingIndex: player.isPlaying ? playingIndex : null,
+    /** Nghe một câu theo mốc trên video gốc (bảng xem trước transcript) */
+    playAt: (start: number, end: number | null) => {
+      setPlayingIndex(null);
+      player.playRange(start, end ?? start + 3);
+    },
     playSentence: (i: number) => {
       const s = getValues(`sentences.${i}`);
       if (!s || s.start == null) return;
