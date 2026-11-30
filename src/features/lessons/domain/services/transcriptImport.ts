@@ -7,6 +7,8 @@ export interface Cue {
   start: number;
   end: number | null;
   text: string;
+  /** Pinyin có dấu thanh, khi máy chủ trả kèm */
+  pinyin?: string;
 }
 
 const STAMP_ONLY = /^\(?(\d{1,2}:)?\d{1,3}:\d{2}\)?$/;
@@ -101,6 +103,6 @@ export function cuesToSentences(cues: Cue[], segStart: number, segEnd: number | 
     const next = sorted[i + 1]?.start;
     let end = c.end ?? (next != null ? Math.max(c.start + 0.5, next - 0.4) : c.start + 3);
     if (segEnd != null) end = Math.min(end, segEnd);
-    return newSentence(round1(c.start - segStart), round1(end - segStart), c.text);
+    return newSentence(round1(c.start - segStart), round1(end - segStart), c.text, c.pinyin?.trim() ?? '');
   });
 }

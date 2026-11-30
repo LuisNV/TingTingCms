@@ -40,7 +40,7 @@ CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout` và `/admin
 ```
 POST /admin/youtube/transcripts   {videoId, language: "zh", start, end}
   start/end: giây trên video gốc, gửi theo cặp 0 ≤ start < end, hoặc cả hai null = cả video
-→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text}]}}
+→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text, pinyin?}]}}
   cues[].start/end tính từ đầu video gốc; máy chủ chỉ trả câu bắt đầu trong [start, end)
 Lỗi {code, message}: 400 dữ liệu sai · 403 không có quyền · 404 không có phụ đề và không nhận dạng được
   · 413 đoạn cần nhận dạng > 300 giây · 502 lỗi YouTube/Whisper · 503 đang bận (tối đa 2 request) hoặc chưa cấu hình

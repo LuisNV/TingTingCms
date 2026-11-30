@@ -50,3 +50,11 @@ describe('isAnnotationCue', () => {
     expect(['你好', '[音乐] 你好', '他说（笑）好'].map(isAnnotationCue)).toEqual([false, false, false]);
   });
 });
+
+describe('pinyin từ máy chủ', () => {
+  it('đưa pinyin vào câu', async () => {
+    const { cuesToSentences } = await import('./transcriptImport');
+    const s = cuesToSentences([{ start: 262, end: 266.5, text: '你好', pinyin: 'nǐ hǎo' }, { start: 267, end: null, text: '十五块' }], 260, 335);
+    expect(s.map((x) => [x.start, x.end, x.zh, x.py])).toEqual([[2, 6.5, '你好', 'nǐ hǎo'], [7, 10, '十五块', '']]);
+  });
+});

@@ -5,7 +5,7 @@ import { TranscriptDtoSchema } from '../models/TranscriptDto';
 
 /**
  * POST /admin/youtube/transcripts  {videoId, language, start, end}
- * → {code: 0, data: {source, language, cues: [{start, end, text}]}}
+ * → {code: 0, data: {source, language, cues: [{start, end, text, pinyin}]}}
  * 404: không có phụ đề và không nhận dạng được · 413: đoạn quá dài để nhận dạng giọng nói
  */
 export class TranscriptRemoteDataSource implements TranscriptRepository {
@@ -16,7 +16,7 @@ export class TranscriptRemoteDataSource implements TranscriptRepository {
       // Nhận dạng giọng nói có thể mất vài phút.
       const { data } = await this.http.post('/admin/youtube/transcripts', req, { timeout: 180_000 });
       const d = TranscriptDtoSchema.parse(data).data;
-      return { source: d.source, language: d.language, cues: d.cues.map((c) => ({ start: c.start, end: c.end ?? null, text: c.text })) };
+      return { source: d.source, language: d.language, cues: d.cues.map((c) => ({ start: c.start, end: c.end ?? null, text: c.text, pinyin: c.pinyin ?? undefined })) };
     } catch (e) {
       if (isAxiosError(e)) {
         const msg = typeof e.response?.data?.message === 'string' ? e.response.data.message : undefined;

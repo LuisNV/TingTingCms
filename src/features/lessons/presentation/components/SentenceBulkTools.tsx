@@ -162,7 +162,10 @@ function CueImport({
                   />
                   <span className="tc">{toClock(r.cue.start)}</span>
                   <b className="tc">{r.lessonStart != null ? toTimecode(r.lessonStart) : '—'}</b>
-                  <span className="zh" lang="zh-CN">{r.cue.text}</span>
+                  <span className="ip-text">
+                    <span className="zh" lang="zh-CN">{r.cue.text}</span>
+                    {r.cue.pinyin && <span className="py">{r.cue.pinyin}</span>}
+                  </span>
                   {canPlay && (
                     <button
                       type="button"
@@ -189,7 +192,7 @@ function CueImport({
           )}
           {example && segStart > 0 && (
             <p className="note">
-              Ví dụ: câu ở <b>{toClock(example.cue.start)}</b> trên YouTube thành <b>{toTimecode(example.lessonStart!)}</b> trong bài. Pinyin và nghĩa điền tiếp trong danh sách câu.
+              Ví dụ: câu ở <b>{toClock(example.cue.start)}</b> trên YouTube thành <b>{toTimecode(example.lessonStart!)}</b> trong bài. {preset?.some((c) => c.pinyin) ? 'Pinyin điền sẵn, nghĩa tiếng Việt điền tiếp trong danh sách câu.' : 'Pinyin và nghĩa điền tiếp trong danh sách câu.'}
             </p>
           )}
           <div className="ip-actions">
