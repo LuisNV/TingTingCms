@@ -81,3 +81,8 @@
   .ip-row,.ip-head{grid-template-columns:28px 64px 64px minmax(0,1fr)}
   .ip-badge,.ip-head span:nth-child(5){display:none}
 }
+
+/* ---------- Tạo transcript ---------- */
+.tr-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:var(--soft)}
+.tr-text{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tr-text b{font-size:14px}
