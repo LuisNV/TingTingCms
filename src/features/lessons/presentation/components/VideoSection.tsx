@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { features } from '@/shared/config/features';
 import { Field, Section, UploadBox } from '@/shared/ui';
 import { DICTATION_LEVELS, type VideoSource } from '../../domain/entities/Lesson';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
@@ -16,21 +17,39 @@ export function VideoSection({ vm }: { vm: LessonEditorViewModel }) {
     <Section title="Video">
       <div className="card">
         <div className="seg-tabs" role="tablist" aria-label="Nguồn video">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={vm.preview.source === t.value}
-              onClick={() => vm.setSource(t.value)}
-            >
-              {t.label}
-            </button>
-          ))}
+          {TABS.map((t) => {
+            const soon = t.value === 'file' && !features.lessonFileUpload;
+            return (
+              <button
+                key={t.value}
+                type="button"
+                role="tab"
+                aria-selected={vm.preview.source === t.value}
+                aria-disabled={soon}
+                disabled={soon}
+                title={soon ? 'Tải tệp lên đang được phát triển' : undefined}
+                onClick={() => vm.setSource(t.value)}
+              >
+                {t.label}
+                {soon && <span className="soon">Đang phát triển</span>}
+              </button>
+            );
+          })}
         </div>
 
         {vm.isYouTube ? (
           <YouTubeSource vm={vm} />
+        ) : !features.lessonFileUpload ? (
+          // Bài cũ dùng tệp đã tải lên trước đây: giữ nguyên, chưa cho thay tệp.
+          <>
+            <p className="note">
+              Bài này dùng video tải lên trước đây{vm.preview.video ? <> (<b>{vm.preview.video}</b>)</> : null}. Tải tệp lên đang được phát triển nên chưa thay được tệp.
+              Muốn dùng video khác, chọn <b>Dán link YouTube</b>.
+            </p>
+            <Field label="Thời lượng" htmlFor="l-dur">
+              <input id="l-dur" className="input tnum" placeholder="01:05" style={{ maxWidth: 140 }} {...register('duration')} />
+            </Field>
+          </>
         ) : (
           <>
             <UploadBox icon="up" accept="video/*" fileName={vm.preview.video} placeholder="Chọn video bài nghe" meta={vm.videoMeta} onFile={vm.onVideoFile} />

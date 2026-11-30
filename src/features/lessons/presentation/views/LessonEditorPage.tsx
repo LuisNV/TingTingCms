@@ -1,4 +1,5 @@
 import { useParams } from 'react-router';
+import { features } from '@/shared/config/features';
 import { ActionBar, BackLink, PageHeader, PhonePreview } from '@/shared/ui';
 import type { Lesson } from '../../domain/entities/Lesson';
 import { ClipSection } from '../components/ClipSection';
@@ -14,7 +15,7 @@ function LessonEditor({ initial, isNew }: { initial: Lesson; isNew: boolean }) {
   const vm = useLessonEditorViewModel(initial, isNew);
   return (
     <>
-      <PageHeader title={vm.title} subtitle="Dán link YouTube hoặc tải video lên → chọn đoạn → nhập câu → nghe thử → lưu nháp." />
+      <PageHeader title={vm.title} subtitle={`Dán link YouTube${features.lessonFileUpload ? ' hoặc tải video lên' : ''} → chọn đoạn → nhập câu → nghe thử → lưu nháp.`} />
       <div className="editor">
         <form className="form" noValidate onSubmit={vm.publish}>
           <LessonInfoSection vm={vm} />

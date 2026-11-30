@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { features } from '@/shared/config/features';
 import { toClock } from '@/shared/lib/time';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
 
@@ -41,7 +42,7 @@ export function YouTubeSource({ vm }: { vm: LessonEditorViewModel }) {
           {(st.kind === 'invalid' || st.kind === 'error') && (
             <span className="link-msg error">
               <span>{st.message}</span>
-              {st.kind === 'error' && st.embedBlocked && (
+              {st.kind === 'error' && st.embedBlocked && features.lessonFileUpload && (
                 <button type="button" className="btn sm" onClick={() => vm.setSource('file')}>Tải tệp lên thay</button>
               )}
             </span>
