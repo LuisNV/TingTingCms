@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
 import type { Lesson } from '../../domain/entities/Lesson';
+import type { TranscriptRequest } from '../../domain/repositories/TranscriptRepository';
 import { useLessonModule } from '../../di/LessonModuleContext';
 
 export const lessonKeys = {
@@ -42,3 +43,10 @@ export function useSaveLessonMutation() {
     },
   });
 }
+
+export function useGenerateTranscriptMutation() {
+  const { generateTranscript } = useLessonModule();
+  return useMutation({ mutationFn: (req: TranscriptRequest) => generateTranscript.execute(req) });
+}
+
+export const useCanGenerateTranscript = () => useLessonModule().canGenerateTranscript;
