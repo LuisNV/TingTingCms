@@ -42,6 +42,8 @@ GET  /auth/me      → user của token
 
 Token được gắn tự động vào mọi request (axios interceptor); gặp 401 thì xoá token và quay về `/login`. "Ghi nhớ đăng nhập" lưu token ở `localStorage`, không thì `sessionStorage`.
 
+**Bài nghe từ YouTube:** trong *Bài nghe → Thêm bài nghe → Video* chọn "Dán link YouTube" (hoặc vẫn tải tệp lên như cũ). Luồng: dán link → chọn đoạn (≤ 3 phút, nút *Lấy mốc hiện tại*) → nhập câu (dán bản chép lời YouTube, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Trình phát dùng YouTube IFrame Player API; bài lưu ID video và mốc đầu/cuối đoạn, mốc câu tính từ đầu đoạn (câu ở 04:27 trong đoạn bắt đầu 04:20 hiển thị 00:07). API lưu thêm `video_source` và `youtube: {url, video_id, title, video_duration, clip_start, clip_end}`.
+
 Đường dẫn: `/login`, `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
 
 ## Kiến trúc: Clean Architecture theo từng feature + MVVM

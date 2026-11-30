@@ -5,15 +5,19 @@ import { toast } from 'sonner';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
 import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
 import { fileSizeMb, readMediaDuration } from '@/shared/lib/media';
-import { toSeconds, toTimecode } from '@/shared/lib/time';
-import { MAX_VIDEO_SECONDS, type Lesson } from '../../domain/entities/Lesson';
+import { toTimecode } from '@/shared/lib/time';
+import { clipLength, MAX_VIDEO_SECONDS, type Lesson, type VideoSource } from '../../domain/entities/Lesson';
+import { lessonDurationSec } from '../../domain/services/lessonValidation';
+import { cuesToSentences, type Cue } from '../../domain/services/transcriptImport';
 import { exportSentencesJson } from '../../domain/services/sentenceExport';
 import { importSentences, SentenceImportError } from '../../domain/services/sentenceImport';
 import { nextBlankSentence, timingSummary, validateTimings } from '../../domain/services/sentenceTiming';
 import { useSaveLessonMutation } from '../queries/lessonQueries';
+import { useYouTubeClipViewModel } from './useYouTubeClipViewModel';
 
 export type LessonForm = Lesson;
 export type BulkPanel = 'none' | 'paste' | 'json';
+export type { Cue };
 
 /**
  * ViewModel trang soạn bài nghe: form, danh sách câu, kiểm tra thời điểm,
@@ -36,7 +40,15 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
 
   const preview = useWatch({ control }) as LessonForm;
   const rows = preview.sentences ?? [];
-  const durationSec = toSeconds(preview.duration);
+  const isYouTube = preview.source === 'youtube';
+  const durationSec = lessonDurationSec(preview);
+  const yt = useYouTubeClipViewModel(form, sentences, isYouTube);
+
+  // Nguồn YouTube: thời lượng bài = độ dài đoạn đã chọn.
+  const clipLen = preview.youtube ? clipLength(preview.youtube) : null;
+  useEffect(() => {
+    if (isYouTube && clipLen != null) setValue('duration', toTimecode(clipLen));
+  }, [isYouTube, clipLen, setValue]);
 
   // Kiểm tra thời điểm chạy liên tục để tô đỏ ô sai; chữ báo lỗi chỉ hiện sau khi bấm đăng / nhập.
   const issues = useMemo(() => validateTimings(rows, durationSec), [rows, durationSec]);
@@ -66,7 +78,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   /** Trả về thông báo lỗi, hoặc null khi nhập thành công. */
   function importText(text: string): string | null {
     try {
-      const rows = importSentences(text, toSeconds(getValues('duration')));
+      const rows = importSentences(text, lessonDurationSec(getValues()));
       sentences.replace(rows);
       setPanel('none');
       setShowTimingMsg(true);
@@ -76,6 +88,19 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
       if (e instanceof SentenceImportError) return e.message;
       throw e;
     }
+  }
+
+  /** Đưa các câu đã chọn từ transcript / phụ đề vào danh sách. */
+  function importCues(cues: Cue[], replace: boolean) {
+    const l = getValues();
+    const segStart = l.source === 'youtube' ? (l.youtube.start ?? 0) : 0;
+    const segEnd = l.source === 'youtube' ? l.youtube.end : null;
+    const rows = cuesToSentences(cues, segStart, segEnd);
+    if (replace) sentences.replace(rows);
+    else sentences.append(rows);
+    setPanel('none');
+    setShowTimingMsg(true);
+    toast(`Đã nhập ${rows.length} câu`);
   }
 
   async function copyJson(text: string) {
@@ -101,10 +126,13 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
       setIsError(true);
       if (res.errors.title) setFocus('title');
       else if (res.errors.cover) setFocus('cover');
+      else if (res.errors['youtube.url']) setFocus('youtube.url');
       return false;
     }
     const l = res.value;
     form.reset(l);
+    setMessage(status === 'live' ? 'Đang hiển thị trên app' : 'Đã lưu nháp');
+    setIsError(false);
     toast(status === 'live' ? `Đã đăng “${l.title}” lên app` : `Đã lưu nháp “${l.title}”`);
     if (status === 'live' || !isNew) navigate('/lessons');
     else navigate(`/lessons/${l.id}`, { replace: true });
@@ -126,6 +154,11 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     form,
     title: isNew ? 'Thêm bài nghe' : `Sửa bài “${initial.title}”`,
     preview,
+    isYouTube,
+    yt,
+    setSource: (s: VideoSource) => setValue('source', s, { shouldDirty: true }),
+    /** Đoạn bài nghe dùng để lọc câu khi nhập transcript */
+    segment: isYouTube ? { start: preview.youtube?.start ?? 0, end: preview.youtube?.end ?? null } : { start: 0, end: null },
     sentences,
     sentenceCount,
     badTime,
@@ -143,6 +176,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     addSentence,
     removeSentence: (i: number) => sentences.remove(i),
     importText,
+    importCues,
     copyJson,
     publish: form.handleSubmit(() => submit('live')),
     saveDraft: () => submit(draftStatus),

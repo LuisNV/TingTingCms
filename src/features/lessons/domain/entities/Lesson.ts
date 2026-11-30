@@ -35,6 +35,25 @@ export interface Sentence {
   vi: string;
 }
 
+export type VideoSource = 'file' | 'youtube';
+
+/** Đoạn bài nghe cắt từ một video YouTube. Mốc tính bằng giây trên video gốc. */
+export interface YouTubeClip {
+  url: string;
+  videoId: string;
+  /** Tiêu đề và thời lượng video gốc, lấy từ trình phát khi kiểm tra link */
+  title: string;
+  videoDuration: number | null;
+  start: number | null;
+  end: number | null;
+}
+
+export const emptyYouTubeClip = (): YouTubeClip => ({ url: '', videoId: '', title: '', videoDuration: null, start: null, end: null });
+
+/** Độ dài đoạn bài nghe (giây), null khi chưa chọn đủ mốc. */
+export const clipLength = (c: YouTubeClip): number | null =>
+  c.start != null && c.end != null && c.end > c.start ? c.end - c.start : null;
+
 export interface Lesson {
   id: string;
   title: string;
@@ -47,7 +66,10 @@ export interface Lesson {
   duration: string;
   listens: string;
   status: PublishStatus;
+  /** Tên tệp video (nguồn "file") */
   video: string;
+  source: VideoSource;
+  youtube: YouTubeClip;
   level: DictationLevel;
   sentences: Sentence[];
 }

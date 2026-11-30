@@ -66,6 +66,8 @@ export function useVocabEditorViewModel(initial: Vocab, isNew: boolean) {
     }
     const v = res.value;
     form.reset(v);
+    setMessage(status === 'live' ? 'Đang hiển thị trên app' : 'Đã lưu nháp');
+    setIsError(false);
     toast(status === 'live' ? `Đã đăng ${v.hz} lên app` : `Đã lưu nháp ${v.hz}`);
     if (status === 'live' || !isNew) navigate('/vocab');
     else navigate(`/vocab/${v.id}`, { replace: true });

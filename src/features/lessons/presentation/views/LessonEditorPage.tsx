@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
 import { ActionBar, BackLink, PageHeader, PhonePreview } from '@/shared/ui';
 import type { Lesson } from '../../domain/entities/Lesson';
+import { ClipSection } from '../components/ClipSection';
 import { LessonInfoSection } from '../components/LessonInfoSection';
 import { LessonPhonePreview } from '../components/LessonPhonePreview';
 import { SentencesSection } from '../components/SentencesSection';
@@ -13,11 +14,12 @@ function LessonEditor({ initial, isNew }: { initial: Lesson; isNew: boolean }) {
   const vm = useLessonEditorViewModel(initial, isNew);
   return (
     <>
-      <PageHeader title={vm.title} subtitle="Tải video lên, rồi nhập từng câu kèm thời điểm bắt đầu trong video." />
+      <PageHeader title={vm.title} subtitle="Dán link YouTube hoặc tải video lên → chọn đoạn → nhập câu → nghe thử → lưu nháp." />
       <div className="editor">
         <form className="form" noValidate onSubmit={vm.publish}>
           <LessonInfoSection vm={vm} />
           <VideoSection vm={vm} />
+          {vm.isYouTube && <ClipSection vm={vm} />}
           <SentencesSection vm={vm} />
           <ActionBar message={vm.message} isError={vm.isError} busy={vm.isSaving} onDraft={vm.saveDraft} />
         </form>

@@ -15,6 +15,7 @@ export function LessonCard({ lesson: l }: { lesson: Lesson }) {
       <span className="meta">
         <StatusTag status={l.status} />
         <span>· {l.sentences.length} câu</span>
+        {l.source === 'youtube' && <span>· YouTube</span>}
       </span>
     </Link>
   );

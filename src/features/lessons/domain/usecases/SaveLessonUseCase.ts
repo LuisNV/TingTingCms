@@ -15,6 +15,7 @@ export class SaveLessonUseCase {
       cover: input.cover.trim(),
       duration: input.duration.trim(),
       status,
+      youtube: { ...input.youtube, url: input.youtube.url.trim() },
       sentences: input.sentences.filter((s) => s.zh.trim()),
     };
     return { ok: true, value: await this.repo.save(clean) };
