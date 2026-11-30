@@ -55,6 +55,15 @@ export class LocalCollection<T extends { id: string }> {
     return item;
   }
 
+  /** Chèn lại đúng vị trí cũ (dùng khi hoàn tác xóa). */
+  async insertAt(item: T, index: number): Promise<T> {
+    await delay(this.latencyMs);
+    const items = this.read().filter((x) => x.id !== item.id);
+    items.splice(Math.min(index, items.length), 0, item);
+    this.write(items);
+    return item;
+  }
+
   async remove(id: string): Promise<void> {
     await delay(this.latencyMs);
     this.write(this.read().filter((x) => x.id !== id));

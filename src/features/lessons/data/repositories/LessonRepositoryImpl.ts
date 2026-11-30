@@ -18,4 +18,12 @@ export class LessonRepositoryImpl implements LessonRepository {
   async save(lesson: Lesson): Promise<Lesson> {
     return lessonMapper.toDomain(await this.ds.upsert(lessonMapper.toDto(lesson)));
   }
+
+  delete(id: string, revision: number | undefined) {
+    return this.ds.remove(id, revision);
+  }
+
+  async restore(id: string): Promise<Lesson> {
+    return lessonMapper.toDomain(await this.ds.restore(id));
+  }
 }

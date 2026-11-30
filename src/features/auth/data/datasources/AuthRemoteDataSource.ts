@@ -9,6 +9,7 @@ const profileSchema = apiResponse(z.object({
   id: z.number().int(),
   fullName: z.string(),
   email: z.string().nullable(),
+  roles: z.array(z.string()).optional(),
 }));
 
 export class AuthRemoteDataSource implements AuthDataSource {
@@ -48,6 +49,6 @@ export class AuthRemoteDataSource implements AuthDataSource {
   private async profile(token: string) {
     const { data } = await this.http.get('/auth/me', { headers: { Authorization: `Bearer ${token}` } });
     const profile = profileSchema.parse(data).data;
-    return { id: String(profile.id), full_name: profile.fullName, email: profile.email ?? '' };
+    return { id: String(profile.id), full_name: profile.fullName, email: profile.email ?? '', roles: profile.roles };
   }
 }

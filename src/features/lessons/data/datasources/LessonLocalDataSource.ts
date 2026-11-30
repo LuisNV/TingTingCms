@@ -16,4 +16,23 @@ export class LessonLocalDataSource implements LessonDataSource {
   upsert(dto: LessonDto) {
     return this.store.upsert(dto);
   }
+
+  /** Bài vừa xóa giữ tạm trong bộ nhớ để hoàn tác (mất khi tải lại trang). */
+  private readonly trash = new Map<string, { dto: LessonDto; index: number }>();
+
+  async remove(id: string) {
+    const all = await this.store.list();
+    const index = all.findIndex((x) => x.id === id);
+    if (index < 0) return;
+    this.trash.set(id, { dto: all[index], index });
+    await this.store.remove(id);
+  }
+
+  async restore(id: string) {
+    const t = this.trash.get(id);
+    if (!t) throw new Error('not_found');
+    this.trash.delete(id);
+    await this.store.insertAt(t.dto, t.index);
+    return t.dto;
+  }
 }

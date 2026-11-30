@@ -4,7 +4,7 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';
 import type { AuthDataSource } from '../datasources/AuthDataSource';
 import type { UserDto } from '../models/AuthDto';
 
-const toUser = (d: UserDto): User => ({ id: d.id, name: d.full_name, email: d.email });
+const toUser = (d: UserDto): User => ({ id: d.id, name: d.full_name, email: d.email, roles: d.roles });
 
 export class AuthRepositoryImpl implements AuthRepository {
   constructor(private readonly ds: AuthDataSource) {}

@@ -1,12 +1,15 @@
 import { isAxiosError, type AxiosInstance } from 'axios';
 import { z } from 'zod';
 import { apiResponse } from '@/shared/data/apiResponse';
+import { LessonDeleteError } from '../../domain/entities/LessonDeleteError';
 import { LessonDtoSchema, type LessonDto } from '../models/LessonDto';
 import type { LessonDataSource } from './LessonDataSource';
 
 /**
  * Workhub: GET /admin/lessons (phân trang), GET /admin/lessons/:id,
  * POST /admin/lessons (tạo, server cấp id + revision 1), PUT /admin/lessons/:id (kèm revision, 409 khi cũ).
+ * Xóa (chưa có trong đặc tả Workhub, đề xuất): DELETE /admin/lessons/:id?revision=N (xóa mềm),
+ * POST /admin/lessons/:id/restore (hoàn tác) → trả lại bài đầy đủ.
  */
 const path = '/admin/lessons';
 const lessonSchema = LessonDtoSchema.extend({ revision: z.number().int().nonnegative() });
@@ -69,6 +72,25 @@ export class LessonRemoteDataSource implements LessonDataSource {
     const { data } = revision === undefined
       ? await this.http.post(path, content)
       : await this.http.put(`${path}/${encodeURIComponent(id)}`, { ...content, revision });
+    return apiResponse(lessonSchema).parse(data).data;
+  }
+
+  async remove(id: string, revision: number | undefined) {
+    try {
+      await this.http.delete(`${path}/${encodeURIComponent(id)}`, { params: revision === undefined ? {} : { revision } });
+    } catch (e) {
+      if (!isAxiosError(e)) throw e;
+      const status = e.response?.status;
+      const msg = typeof e.response?.data?.message === 'string' ? e.response.data.message : undefined;
+      if (status === 409) throw new LessonDeleteError('conflict', msg);
+      if (status === 403) throw new LessonDeleteError('forbidden', msg);
+      if (status === 404) throw new LessonDeleteError('not_found', msg);
+      throw new LessonDeleteError('network', msg);
+    }
+  }
+
+  async restore(id: string) {
+    const { data } = await this.http.post(`${path}/${encodeURIComponent(id)}/restore`);
     return apiResponse(lessonSchema).parse(data).data;
   }
 }

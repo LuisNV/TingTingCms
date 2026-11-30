@@ -7,7 +7,7 @@ import type { AuthDataSource } from './AuthDataSource';
 export const DEMO_ACCOUNT = { email: 'admin@tingting.vn', password: 'tingting123' };
 
 const USERS: (UserDto & { password: string })[] = [
-  { id: 'u-minhan', full_name: 'Minh An', email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password },
+  { id: 'u-minhan', full_name: 'Minh An', email: DEMO_ACCOUNT.email, roles: ['ADMIN'], password: DEMO_ACCOUNT.password },
 ];
 
 const MAX_ATTEMPTS = 5;

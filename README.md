@@ -35,6 +35,14 @@ Khởi động lại Vite rồi đăng nhập bằng email hoặc số điện t
 
 CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout`, `/admin/vocab`, `/admin/lessons` và `/admin/youtube/transcripts`. Từ vựng và bài nghe tải danh sách theo trang (100 mục/trang); tạo mới dùng POST (máy chủ cấp id và `revision: 1`), sửa và đăng dùng PUT kèm `revision` của lần đọc gần nhất; `409` nghĩa là người khác đã lưu trước, CMS báo mở lại trang. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Đặc tả API bài nghe: `workhub-backend/docs/listening-lesson-api.md`.
 
+**Xóa bài nghe** (menu ⋯ trên thẻ bài, hoặc mục *Xóa bài nghe* cuối trang sửa): bản nháp xác nhận một bước; bài đã đăng phải tích "Tôi hiểu…" và chỉ ADMIN được xóa (đọc từ `roles` của `/auth/me` nếu có, không có thì để máy chủ trả 403). Sau khi xóa có 10 giây để *Hoàn tác*. API này **chưa có trong đặc tả Workhub**, CMS đang gọi theo đề xuất:
+
+```
+DELETE /admin/lessons/{id}?revision=N        xóa mềm → 200 · 409 bài đã bị sửa · 403 thiếu quyền · 404 (CMS coi như đã xóa)
+POST   /admin/lessons/{id}/restore           hoàn tác → {code: 0, data: <bài đầy đủ>}
+GET    /auth/me                              nên trả thêm "roles": ["ADMIN" | "EDITOR"]
+```
+
 **Bài nghe từ YouTube:** trong *Bài nghe → Thêm bài nghe → Video* chọn "Dán link YouTube" (hoặc vẫn tải tệp lên như cũ). Luồng: dán link → chọn đoạn (≤ 3 phút, nút *Lấy mốc hiện tại*) → nhập câu (dán bản chép lời YouTube, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Trình phát dùng YouTube IFrame Player API; bài lưu ID video và mốc đầu/cuối đoạn, mốc câu tính từ đầu đoạn (câu ở 04:27 trong đoạn bắt đầu 04:20 hiển thị 00:07). Nút **Tạo transcript** hiện ngay khi link hợp lệ: CMS gọi máy chủ, máy chủ lấy phụ đề tiếng Trung của video, không có thì nhận dạng giọng nói, rồi CMS cho xem trước và chọn câu trong đoạn như khi dán transcript. Trình duyệt không tự lấy được phụ đề YouTube nên tính năng này cần Workhub cung cấp:
 
 ```

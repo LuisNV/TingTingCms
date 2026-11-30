@@ -146,7 +146,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     }
   }
 
-  async function submit(status: PublishStatus): Promise<boolean> {
+  async function submit(status: PublishStatus, doneMessage?: string): Promise<boolean> {
     clearErrors();
     if (status === 'live') setShowTimingMsg(true);
     let res;
@@ -172,7 +172,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     form.reset(l);
     setMessage(status === 'live' ? 'Đang hiển thị trên app' : 'Đã lưu nháp');
     setIsError(false);
-    toast(status === 'live' ? `Đã đăng “${l.title}” lên app` : `Đã lưu nháp “${l.title}”`);
+    toast(doneMessage ?? (status === 'live' ? `Đã đăng “${l.title}” lên app` : `Đã lưu nháp “${l.title}”`));
     if (status === 'live' || !isNew) navigate('/lessons');
     else navigate(`/lessons/${l.id}`, { replace: true });
     return true;
@@ -247,6 +247,10 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     copyJson,
     publish: form.handleSubmit(() => submit('live')),
     saveDraft: () => submit(draftStatus),
+    /** Gỡ khỏi app: lưu thành bản nháp (kèm các chỉnh sửa đang có). */
+    unpublish: () => submit('draft', `Đã gỡ “${getValues('title')}” khỏi app, bài chuyển về bản nháp`),
+    initial,
+    isNew,
   };
 }
 

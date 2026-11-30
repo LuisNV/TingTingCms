@@ -2,6 +2,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** Vai trò CMS, ví dụ ADMIN, EDITOR. Không có = máy chủ chưa trả, để máy chủ tự kiểm tra quyền. */
+  roles?: string[];
 }
 
 export interface Session {

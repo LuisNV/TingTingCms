@@ -50,3 +50,42 @@ export function useGenerateTranscriptMutation() {
 }
 
 export const useCanGenerateTranscript = () => useLessonModule().canGenerateTranscript;
+
+/** Xóa: bỏ bài khỏi danh sách ngay, rồi tải lại danh sách. */
+export function useDeleteLessonMutation() {
+  const { deleteLesson } = useLessonModule();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (l: Pick<Lesson, 'id' | 'revision'>) => deleteLesson.execute(l),
+    onSuccess: (res, l) => {
+      if (!res.ok) return;
+      qc.setQueryData<Lesson[]>(lessonKeys.list(), (list) => list?.filter((x) => x.id !== l.id));
+      qc.removeQueries({ queryKey: lessonKeys.detail(l.id) });
+      qc.invalidateQueries({ queryKey: lessonKeys.list() });
+    },
+  });
+}
+
+export function useRestoreLessonMutation() {
+  const { restoreLesson } = useLessonModule();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => restoreLesson.execute(id),
+    onSuccess: (l) => {
+      qc.setQueryData(lessonKeys.detail(l.id), l);
+      qc.invalidateQueries({ queryKey: lessonKeys.list() });
+    },
+  });
+}
+
+export function useUnpublishLessonMutation() {
+  const { unpublishLesson } = useLessonModule();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => unpublishLesson.execute(id),
+    onSuccess: (l) => {
+      qc.setQueryData(lessonKeys.detail(l.id), l);
+      qc.invalidateQueries({ queryKey: lessonKeys.list() });
+    },
+  });
+}

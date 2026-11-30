@@ -24,8 +24,13 @@ function fakeHttp() {
       if (url === '/admin/lessons/missing') throw Object.assign(new Error('404'), { isAxiosError: true, response: { status: 404 } });
       return ok(full);
     },
-    post: async (url: string, body: unknown) => { calls.push({ method: 'POST', url, body }); return ok(full); },
+    post: async (url: string, body: unknown) => { calls.push({ method: 'POST', url, body }); return ok(url.endsWith('/restore') ? { ...full, revision: 3 } : full); },
     put: async (url: string, body: unknown) => { calls.push({ method: 'PUT', url, body }); return ok({ ...full, revision: 2, status: 'live' }); },
+    delete: async (url: string, cfg?: { params?: unknown }) => {
+      calls.push({ method: 'DELETE', url, params: cfg?.params });
+      if (url.endsWith('/stale')) throw Object.assign(new Error('409'), { isAxiosError: true, response: { status: 409, data: { message: 'cũ' } } });
+      return ok(null);
+    },
   } as unknown as AxiosInstance;
   return { http, calls };
 }
@@ -67,5 +72,16 @@ describe('LessonRemoteDataSource (Workhub)', () => {
   it('chi tiết không có → null', async () => {
     const { http } = fakeHttp();
     expect(await new LessonRemoteDataSource(http).get('missing')).toBeNull();
+  });
+
+  it('xóa: DELETE kèm revision; 409 thành lỗi conflict; khôi phục: POST …/restore', async () => {
+    const { http, calls } = fakeHttp();
+    const ds = new LessonRemoteDataSource(http);
+    await ds.remove('srv-1', 2);
+    expect(calls[0]).toMatchObject({ method: 'DELETE', url: '/admin/lessons/srv-1', params: { revision: 2 } });
+    await expect(ds.remove('stale', 1)).rejects.toMatchObject({ code: 'conflict' });
+    const back = await ds.restore('srv-1');
+    expect(calls.at(-1)).toMatchObject({ method: 'POST', url: '/admin/lessons/srv-1/restore' });
+    expect(back.revision).toBe(3);
   });
 });

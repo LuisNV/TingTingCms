@@ -11,6 +11,7 @@ import { CreateLessonDraftUseCase } from '../domain/usecases/CreateLessonDraftUs
 import { GetLessonByIdUseCase } from '../domain/usecases/GetLessonByIdUseCase';
 import { GetLessonListUseCase } from '../domain/usecases/GetLessonListUseCase';
 import { SaveLessonUseCase } from '../domain/usecases/SaveLessonUseCase';
+import { DeleteLessonUseCase, RestoreLessonUseCase, UnpublishLessonUseCase } from '../domain/usecases/DeleteLessonUseCase';
 
 export function createLessonModule(
   ds: LessonDataSource = env.useRemoteApi ? new LessonRemoteDataSource(httpClient) : new LessonLocalDataSource(),
@@ -22,6 +23,9 @@ export function createLessonModule(
     getLessonById: new GetLessonByIdUseCase(repo),
     createLessonDraft: new CreateLessonDraftUseCase(),
     saveLesson: new SaveLessonUseCase(repo),
+    deleteLesson: new DeleteLessonUseCase(repo),
+    restoreLesson: new RestoreLessonUseCase(repo),
+    unpublishLesson: new UnpublishLessonUseCase(repo),
     generateTranscript: new GenerateTranscriptUseCase(transcripts),
     /** Tạo transcript cần máy chủ; chế độ cục bộ thì nút báo cần kết nối. */
     canGenerateTranscript: env.useRemoteApi,

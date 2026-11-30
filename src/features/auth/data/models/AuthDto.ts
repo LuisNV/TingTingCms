@@ -4,6 +4,7 @@ export const UserDtoSchema = z.object({
   id: z.string(),
   full_name: z.string(),
   email: z.string(),
+  roles: z.array(z.string()).optional(),
 });
 
 export const LoginResponseDtoSchema = z.object({

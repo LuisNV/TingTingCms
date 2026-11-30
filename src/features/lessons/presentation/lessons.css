@@ -108,3 +108,48 @@
 .seg-tabs button:disabled{cursor:not-allowed;color:var(--muted)}
 .seg-tabs .soon{height:20px;padding:0 8px;border-radius:10px;background:#EFEFF4;color:#3C3C43;font-size:11px;font-weight:700;display:inline-flex;align-items:center}
 .ip-text .vi{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Xóa bài nghe ---------- */
+.vcard{position:relative}
+.vcard-link{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit}
+.vcard-link:hover .thumb{box-shadow:0 8px 22px rgba(0,0,0,.14)}
+.vcard-foot{position:relative;display:flex;align-items:center;gap:6px;margin-top:-4px}
+.vcard-foot .meta{flex:1;min-width:0}
+.card-more{width:36px;height:36px;border-radius:18px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;flex:none;opacity:0;transition:opacity .15s}
+.vcard:hover .card-more,.card-more:focus-visible,.card-more[aria-expanded='true']{opacity:1}
+.card-more:hover,.card-more[aria-expanded='true']{background:var(--tint);color:var(--accent)}
+@media (hover:none){.card-more{opacity:1}}
+.card-menu{position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:240px;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 12px 32px rgba(0,0,0,.14)}
+.card-menu button{min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;text-align:left;color:var(--fg)}
+.card-menu button:hover{background:var(--soft)}
+.card-menu button.danger{color:var(--bad);font-weight:600}
+.card-menu button.danger:hover{background:var(--bad-soft)}
+.card-menu button.disabled{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 12px;color:var(--muted);cursor:not-allowed}
+.card-menu button.disabled span{font-weight:600}
+.card-menu button.disabled small{font-size:12px;line-height:16px}
+.card-menu button.disabled:hover{background:transparent}
+.card-menu hr{border:0;height:1px;background:var(--div);margin:2px 6px}
+
+.danger-zone{border-color:#F2C4C0}
+.danger-zone hr{border:0;height:1px;background:var(--div);margin:0}
+.dz-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dz-text{flex:1 1 320px;display:flex;flex-direction:column;gap:2px}
+.dz-text b.bad{color:var(--bad)}
+.dz-text span{font-size:14px;color:var(--muted);line-height:20px}
+.btn.danger-outline{border-color:var(--bad);color:var(--bad);background:#fff}
+.btn.danger-outline:hover{background:var(--bad-soft)}
+.btn.danger-outline:disabled{border-color:var(--line);color:var(--muted);background:#fff;cursor:not-allowed}
+
+.del-warn{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:14px;line-height:20px;text-align:left}
+.del-check{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:14px;line-height:20px;cursor:pointer}
+.del-check input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--bad);flex:none}
+.logout-actions .btn.danger:disabled{background:#E8A9A4;cursor:not-allowed}
+
+.undo-toast{min-width:min(460px,calc(100vw - 32px));border-radius:22px;background:#1C1C1E;color:#fff;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.2);font-family:var(--f-ui)}
+.undo-row{display:flex;align-items:center;gap:16px;padding:12px 12px 12px 18px;font-size:15px;font-weight:600}
+.undo-row span{flex:1}
+.undo-row button{height:36px;padding:0 14px;border:0;border-radius:18px;background:rgba(255,255,255,.14);color:#8EC1FF;font-size:14px;font-weight:700}
+.undo-row button:hover{background:rgba(255,255,255,.22)}
+.undo-bar{height:3px;background:rgba(255,255,255,.14)}
+.undo-bar span{display:block;height:3px;background:#8EC1FF;animation:undo-countdown linear forwards}
+@keyframes undo-countdown{from{width:100%}to{width:0}}
