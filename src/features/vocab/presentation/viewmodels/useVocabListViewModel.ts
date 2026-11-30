@@ -12,7 +12,7 @@ export function useVocabListViewModel() {
   const navigate = useNavigate();
 
   const rows = useMemo(() => filterVocab(data, hsk, query), [data, hsk, query]);
-  const filterOptions = useMemo(() => hskFilterOptions(data, (v) => v.hsk), [data]);
+  const filterOptions = hskFilterOptions;
 
   return {
     rows,

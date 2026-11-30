@@ -9,7 +9,7 @@ export function useLessonListViewModel() {
   const { hsk, query, setHsk, setQuery } = useLessonFilterStore();
 
   const groups = useMemo(() => groupByTopic(data, filterLessons(data, hsk, query)), [data, hsk, query]);
-  const filterOptions = useMemo(() => hskFilterOptions(data, (l) => l.hsk), [data]);
+  const filterOptions = hskFilterOptions;
 
   return {
     groups,
