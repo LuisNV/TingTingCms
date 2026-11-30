@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFieldArray, useForm, useWatch, type Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
+import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
 import { fileSizeMb, readMediaDuration } from '@/shared/lib/media';
 import { toSeconds, toTimecode } from '@/shared/lib/time';
 import { MAX_VIDEO_SECONDS, type Lesson } from '../../domain/entities/Lesson';
@@ -88,7 +89,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     }
   }
 
-  async function submit(status: PublishStatus) {
+  async function submit(status: PublishStatus): Promise<boolean> {
     clearErrors();
     if (status === 'live') setShowTimingMsg(true);
     const res = await save.mutateAsync({ lesson: getValues(), status });
@@ -100,13 +101,26 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
       setIsError(true);
       if (res.errors.title) setFocus('title');
       else if (res.errors.cover) setFocus('cover');
-      return;
+      return false;
     }
     const l = res.value;
+    form.reset(l);
     toast(status === 'live' ? `Đã đăng “${l.title}” lên app` : `Đã lưu nháp “${l.title}”`);
     if (status === 'live' || !isNew) navigate('/lessons');
     else navigate(`/lessons/${l.id}`, { replace: true });
+    return true;
   }
+
+  // Báo cho hộp xác nhận đăng xuất biết đang có thay đổi chưa lưu.
+  const isDirty = form.formState.isDirty;
+  const setUnsaved = useUnsavedChangesStore((s) => s.set);
+  const draftStatus: PublishStatus = initial.status === 'live' ? 'live' : 'draft';
+  const titleNow = preview.title?.trim();
+  useEffect(() => {
+    setUnsaved(isDirty ? { label: titleNow ? `bài “${titleNow}”` : 'bài nghe mới', saveDraft: () => submit(draftStatus) } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDirty, titleNow]);
+  useEffect(() => () => setUnsaved(null), [setUnsaved]);
 
   return {
     form,
@@ -131,7 +145,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     importText,
     copyJson,
     publish: form.handleSubmit(() => submit('live')),
-    saveDraft: () => submit(initial.status === 'live' ? 'live' : 'draft'),
+    saveDraft: () => submit(draftStatus),
   };
 }
 

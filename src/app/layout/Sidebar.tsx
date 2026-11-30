@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router';
+import { AccountMenu } from '@/features/auth';
 import { useLessonCount } from '@/features/lessons';
 import { useVocabCount } from '@/features/vocab';
 import { Icon } from '@/shared/ui';
@@ -20,7 +21,7 @@ export function Sidebar() {
         <NavLink to="/vocab"><Icon name="book" />Từ vựng<span className="count">{vocabCount}</span></NavLink>
         <NavLink to="/lessons"><Icon name="video" />Bài nghe<span className="count">{lessonCount}</span></NavLink>
       </nav>
-      <p className="side-foot">Dữ liệu lưu trong trình duyệt (localStorage). Đặt VITE_API_URL để dùng API thật.</p>
+      <AccountMenu />
     </aside>
   );
 }

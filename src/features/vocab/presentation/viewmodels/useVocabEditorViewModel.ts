@@ -3,6 +3,7 @@ import { useFieldArray, useForm, useWatch, type Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import type { PublishStatus } from '@/shared/domain/types';
+import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
 import { hanChars } from '@/shared/lib/han';
 import { emptyExample, LEVEL_TOTAL, type CharInfo, type Vocab } from '../../domain/entities/Vocab';
 import { sameCharOrder, syncCharsWithWord } from '../../domain/services/charSync';
@@ -52,7 +53,7 @@ export function useVocabEditorViewModel(initial: Vocab, isNew: boolean) {
     ? 'Đã gắn phát âm. Chọn tệp khác để thay.'
     : 'MP3 hoặc M4A, giọng chuẩn. Không có thì app dùng giọng đọc máy.';
 
-  async function submit(status: PublishStatus) {
+  async function submit(status: PublishStatus): Promise<boolean> {
     clearErrors();
     const res = await save.mutateAsync({ vocab: getValues(), status });
     if (!res.ok) {
@@ -61,13 +62,25 @@ export function useVocabEditorViewModel(initial: Vocab, isNew: boolean) {
       setIsError(true);
       const first = Object.keys(res.errors)[0];
       if (first) setFocus(first as Path<VocabForm>);
-      return;
+      return false;
     }
     const v = res.value;
+    form.reset(v);
     toast(status === 'live' ? `Đã đăng ${v.hz} lên app` : `Đã lưu nháp ${v.hz}`);
     if (status === 'live' || !isNew) navigate('/vocab');
     else navigate(`/vocab/${v.id}`, { replace: true });
+    return true;
   }
+
+  // Báo cho hộp xác nhận đăng xuất biết đang có thay đổi chưa lưu.
+  const isDirty = form.formState.isDirty;
+  const setUnsaved = useUnsavedChangesStore((s) => s.set);
+  const draftStatus: PublishStatus = initial.status === 'live' ? 'live' : 'draft';
+  useEffect(() => {
+    setUnsaved(isDirty ? { label: `từ ${hz?.trim() || 'mới'}`, saveDraft: () => submit(draftStatus) } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDirty, hz]);
+  useEffect(() => () => setUnsaved(null), [setUnsaved]);
 
   const title = isNew ? 'Thêm từ mới' : `Sửa từ ${initial.hz}`;
 
@@ -88,7 +101,7 @@ export function useVocabEditorViewModel(initial: Vocab, isNew: boolean) {
     addExample: () => examples.append(emptyExample(), { shouldFocus: true }),
     removeExample: (i: number) => examples.remove(i),
     publish: form.handleSubmit(() => submit('live')),
-    saveDraft: () => submit(initial.status === 'live' ? 'live' : 'draft'),
+    saveDraft: () => submit(draftStatus),
   };
 }
 

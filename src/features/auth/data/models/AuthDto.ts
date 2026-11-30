@@ -1,0 +1,15 @@
+import { z } from 'zod';
+
+export const UserDtoSchema = z.object({
+  id: z.string(),
+  full_name: z.string(),
+  email: z.string(),
+});
+
+export const LoginResponseDtoSchema = z.object({
+  access_token: z.string(),
+  user: UserDtoSchema,
+});
+
+export type UserDto = z.infer<typeof UserDtoSchema>;
+export type LoginResponseDto = z.infer<typeof LoginResponseDtoSchema>;

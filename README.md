@@ -32,7 +32,17 @@ GET  /vocab      GET /vocab/:id      PUT /vocab/:id
 GET  /lessons    GET /lessons/:id    PUT /lessons/:id
 ```
 
-Đường dẫn: `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
+**Đăng nhập:** mọi trang quản trị đều cần đăng nhập. Ở chế độ cục bộ dùng tài khoản thử `admin@tingting.vn` / `tingting123` (sai 5 lần sẽ bị khoá 15 phút). Với API thật:
+
+```
+POST /auth/login   {email, password} → {access_token, user: {id, full_name, email}}   (401 sai, 423 bị khoá)
+POST /auth/logout
+GET  /auth/me      → user của token
+```
+
+Token được gắn tự động vào mọi request (axios interceptor); gặp 401 thì xoá token và quay về `/login`. "Ghi nhớ đăng nhập" lưu token ở `localStorage`, không thì `sessionStorage`.
+
+Đường dẫn: `/login`, `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
 
 ## Kiến trúc: Clean Architecture theo từng feature + MVVM
 
@@ -46,6 +56,7 @@ src/
 │   ├── ui/                   # Component thuần hiển thị (ChipGroup, Field, PhonePreview…)
 │   └── styles/               # Design tokens + CSS
 └── features/
+    ├── auth/                 # Đăng nhập / đăng xuất, chặn route, menu tài khoản
     ├── vocab/                # Từ vựng
     └── lessons/              # Bài nghe
         ├── domain/           # ① Thuần TypeScript, không React, không axios
