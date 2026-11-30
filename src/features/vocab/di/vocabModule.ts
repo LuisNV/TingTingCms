@@ -16,7 +16,7 @@ export function createVocabModule(ds: VocabDataSource = env.useRemoteApi ? new V
     getVocabList: new GetVocabListUseCase(repo),
     getVocabById: new GetVocabByIdUseCase(repo),
     createVocabDraft: new CreateVocabDraftUseCase(repo),
-    saveVocab: new SaveVocabUseCase(repo),
+    saveVocab: new SaveVocabUseCase(repo, !(ds instanceof VocabRemoteDataSource)),
   };
 }
 

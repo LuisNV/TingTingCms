@@ -49,10 +49,10 @@ export default function LoginPage() {
           )}
 
           <div className="field">
-            <label htmlFor="login-email">Email</label>
+            <label htmlFor="login-email">Email hoặc số điện thoại</label>
             <input
               id="login-email"
-              type="email"
+              type="text"
               autoComplete="username"
               placeholder="ban@tingting.vn"
               className={clsx('input', errors.email && 'err')}

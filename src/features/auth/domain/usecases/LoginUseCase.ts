@@ -16,7 +16,7 @@ export class LoginUseCase {
     const input = { ...c, email: c.email.trim().toLowerCase() };
     const errors = validateCredentials(input);
     if (Object.keys(errors).length) {
-      return { ok: false, errors, message: 'Nhập email và mật khẩu để đăng nhập.', wrongPassword: false };
+      return { ok: false, errors, message: 'Nhập email hoặc số điện thoại và mật khẩu để đăng nhập.', wrongPassword: false };
     }
     try {
       return { ok: true, session: await this.repo.login(input) };

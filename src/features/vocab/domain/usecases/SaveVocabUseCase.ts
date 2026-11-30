@@ -6,10 +6,10 @@ import { validateVocab } from '../services/vocabValidation';
 
 /** Kiểm tra theo trạng thái (nháp / đăng), dọn dữ liệu thừa rồi lưu. */
 export class SaveVocabUseCase {
-  constructor(private readonly repo: VocabRepository) {}
+  constructor(private readonly repo: VocabRepository, private readonly checkDuplicatesLocally = true) {}
 
   async execute(input: Vocab, status: PublishStatus): Promise<SaveResult<Vocab>> {
-    const existing = await this.repo.getAll();
+    const existing = this.checkDuplicatesLocally ? await this.repo.getAll() : [];
     const { errors, missing } = validateVocab(input, status, existing);
     if (missing.length) return { ok: false, errors, missing };
 

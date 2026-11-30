@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch, type Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
+import { env } from '@/shared/config/env';
+import { apiErrorMessage } from '@/shared/data/apiResponse';
 import { toast } from 'sonner';
 import type { PublishStatus } from '@/shared/domain/types';
 import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
@@ -46,7 +48,7 @@ export function useVocabEditorViewModel(initial: Vocab, isNew: boolean) {
   const preview = useWatch({ control }) as VocabForm;
   const hsk = preview.hsk;
   const ord = preview.ord;
-  const ordHint = `Trong app hiện “HSK ${hsk} · ${ord || '?'}/${LEVEL_TOTAL[hsk]}”`;
+  const ordHint = env.useRemoteApi ? 'Thứ tự hiển thị trong CMS.' : `Trong app hiện “HSK ${hsk} · ${ord || '?'}/${LEVEL_TOTAL[hsk]}”`;
 
   const audio = preview.audio;
   const audioMeta = audio
@@ -55,7 +57,14 @@ export function useVocabEditorViewModel(initial: Vocab, isNew: boolean) {
 
   async function submit(status: PublishStatus): Promise<boolean> {
     clearErrors();
-    const res = await save.mutateAsync({ vocab: getValues(), status });
+    let res;
+    try {
+      res = await save.mutateAsync({ vocab: getValues(), status });
+    } catch (error) {
+      setMessage(apiErrorMessage(error, 'Không lưu được từ. Vui lòng thử lại.'));
+      setIsError(true);
+      return false;
+    }
     if (!res.ok) {
       Object.entries(res.errors).forEach(([k, m]) => setError(k as Path<VocabForm>, { type: 'domain', message: m }));
       setMessage('Còn thiếu: ' + res.missing.join(', '));
@@ -98,12 +107,15 @@ export function useVocabEditorViewModel(initial: Vocab, isNew: boolean) {
     isSaving: save.isPending,
     chars,
     examples,
+    isRemote: env.useRemoteApi,
+    lockHsk: env.useRemoteApi && !isNew,
     setHsk: (h: Vocab['hsk']) => setValue('hsk', h),
     setAudioFile: (f: File) => setValue('audio', f.name),
     addExample: () => examples.append(emptyExample(), { shouldFocus: true }),
     removeExample: (i: number) => examples.remove(i),
     publish: form.handleSubmit(() => submit('live')),
-    saveDraft: () => submit(draftStatus),
+    draftLabel: initial.status === 'live' ? (env.useRemoteApi ? 'Lưu nháp và ẩn khỏi app' : 'Lưu thay đổi') : undefined,
+    saveDraft: () => submit(env.useRemoteApi ? 'draft' : draftStatus),
   };
 }
 

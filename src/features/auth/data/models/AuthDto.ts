@@ -8,6 +8,7 @@ export const UserDtoSchema = z.object({
 
 export const LoginResponseDtoSchema = z.object({
   access_token: z.string(),
+  refresh_token: z.string().optional(),
   user: UserDtoSchema,
 });
 

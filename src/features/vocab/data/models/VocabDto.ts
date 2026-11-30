@@ -24,6 +24,7 @@ export const ExampleDtoSchema = z.object({
 
 export const VocabDtoSchema = z.object({
   id: z.string(),
+  revision: z.number().int().nonnegative().optional(),
   hanzi: z.string(),
   pinyin: z.string().default(''),
   meaning_vi: z.string().default(''),

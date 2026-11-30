@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '@/shared/data/apiResponse';
 import { useParams } from 'react-router';
 import { ActionBar, BackLink, PageHeader, PhonePreview } from '@/shared/ui';
 import type { Vocab } from '../../domain/entities/Vocab';
@@ -21,7 +22,7 @@ function VocabEditor({ initial, isNew }: { initial: Vocab; isNew: boolean }) {
           <HanVietSection vm={vm} />
           <ChietTuSection vm={vm} />
           <ExamplesSection vm={vm} />
-          <ActionBar message={vm.message} isError={vm.isError} busy={vm.isSaving} onDraft={vm.saveDraft} />
+          <ActionBar message={vm.message} isError={vm.isError} busy={vm.isSaving} onDraft={vm.saveDraft} draftLabel={vm.draftLabel} />
         </form>
         <PhonePreview note="Cuộn trong khung để xem hết màn hình.">
           <VocabPhonePreview v={vm.preview} />
@@ -43,7 +44,7 @@ export default function VocabEditorPage() {
       {isPending ? (
         <div className="center-msg">Đang tải…</div>
       ) : error ? (
-        <div className="center-msg">Không tải được dữ liệu.</div>
+        <div className="center-msg">{apiErrorMessage(error, 'Không tải được dữ liệu.')}</div>
       ) : !data ? (
         <div className="center-msg">Không tìm thấy từ này.</div>
       ) : (

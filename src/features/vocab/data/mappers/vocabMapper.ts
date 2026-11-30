@@ -1,18 +1,16 @@
 import { isHskLevel } from '@/shared/domain/types';
-import { PARTS_OF_SPEECH, type PartOfSpeech, type Vocab } from '../../domain/entities/Vocab';
+import type { Vocab } from '../../domain/entities/Vocab';
 import type { VocabDto } from '../models/VocabDto';
-
-const toPos = (s: string): PartOfSpeech =>
-  (PARTS_OF_SPEECH as readonly string[]).includes(s) ? (s as PartOfSpeech) : 'Danh từ';
 
 export const vocabMapper = {
   toDomain(d: VocabDto): Vocab {
     return {
       id: d.id,
+      revision: d.revision,
       hz: d.hanzi,
       py: d.pinyin,
       vi: d.meaning_vi,
-      pos: toPos(d.part_of_speech),
+      pos: d.part_of_speech,
       note: d.short_note,
       hsk: isHskLevel(d.hsk_level) ? d.hsk_level : 1,
       ord: d.order_in_level,
@@ -33,6 +31,7 @@ export const vocabMapper = {
   toDto(v: Vocab): VocabDto {
     return {
       id: v.id,
+      revision: v.revision,
       hanzi: v.hz,
       pinyin: v.py,
       meaning_vi: v.vi,

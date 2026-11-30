@@ -33,10 +33,11 @@ export interface Example {
 
 export interface Vocab {
   id: string;
+  revision?: number;
   hz: string;
   py: string;
   vi: string;
-  pos: PartOfSpeech;
+  pos: string;
   note: string;
   hsk: HskLevel;
   ord: number | null;
