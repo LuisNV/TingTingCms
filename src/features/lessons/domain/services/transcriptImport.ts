@@ -72,6 +72,9 @@ export function parseCues(input: string): Cue[] {
   return cues.sort((a, b) => a.start - b.start);
 }
 
+/** Dòng chú thích như [音乐], (掌声), 【笑声】: không phải lời thoại. */
+export const isAnnotationCue = (text: string) => /^\s*[[(（【][^\])）】]*[\])）】]\s*$/.test(text);
+
 export interface CuePreview {
   index: number;
   cue: Cue;

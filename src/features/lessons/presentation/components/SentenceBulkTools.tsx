@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { Icon } from '@/shared/ui';
 import { toClock, toTimecode } from '@/shared/lib/time';
 import { SentenceImportError } from '../../domain/services/sentenceImport';
-import { parseCues, previewCues, type Cue, type CuePreview } from '../../domain/services/transcriptImport';
+import { isAnnotationCue, parseCues, previewCues, type Cue, type CuePreview } from '../../domain/services/transcriptImport';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
 
 const PLACEHOLDER = `[
@@ -63,7 +63,8 @@ function CueImport({
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
   const [replace, setReplace] = useState(true);
-  const [excluded, setExcluded] = useState<Set<number>>(new Set());
+  // Lựa chọn người dùng đổi so với mặc định (mặc định: chọn câu trong đoạn, trừ dòng chú thích như [音乐]).
+  const [overrides, setOverrides] = useState<Map<number, boolean>>(new Map());
   const { start: segStart, end: segEnd } = vm.segment;
 
   const parsed = useMemo(() => {
@@ -77,7 +78,8 @@ function CueImport({
     }
   }, [text, segStart, segEnd, preset]);
 
-  const chosen = parsed.rows.filter((r) => r.inRange && !excluded.has(r.index));
+  const isChosen = (r: CuePreview) => r.inRange && (overrides.get(r.index) ?? !isAnnotationCue(r.cue.text));
+  const chosen = parsed.rows.filter(isChosen);
   const outCount = parsed.rows.filter((r) => !r.inRange).length;
   const inCount = parsed.rows.length - outCount;
   const canPlay = vm.isYouTube && vm.yt.playerReady;
@@ -111,7 +113,7 @@ function CueImport({
               const f = e.target.files?.[0];
               if (!f) return;
               setFileName(f.name);
-              setExcluded(new Set());
+              setOverrides(new Map());
               setText(await f.text());
               e.target.value = '';
             }}
@@ -127,7 +129,7 @@ function CueImport({
             value={text}
             onChange={(e) => {
               setText(e.target.value);
-              setExcluded(new Set());
+              setOverrides(new Map());
             }}
           />
         </div>
@@ -149,18 +151,13 @@ function CueImport({
                 <span /><span>{vm.isYouTube ? 'YouTube' : 'Mốc gốc'}</span><span>Trong bài</span><span>Câu</span>{canPlay && <span />}<span>Trạng thái</span>
               </div>
               {parsed.rows.map((r) => (
-                <label key={r.index} className={clsx('ip-row', canPlay && 'play', (!r.inRange || excluded.has(r.index)) && 'out')}>
+                <label key={r.index} className={clsx('ip-row', canPlay && 'play', (!r.inRange || !isChosen(r)) && 'out')}>
                   <input
                     type="checkbox"
                     disabled={!r.inRange}
-                    checked={r.inRange && !excluded.has(r.index)}
+                    checked={isChosen(r)}
                     onChange={(e) =>
-                      setExcluded((s) => {
-                        const n = new Set(s);
-                        if (e.target.checked) n.delete(r.index);
-                        else n.add(r.index);
-                        return n;
-                      })
+                      setOverrides((m) => new Map(m).set(r.index, e.target.checked))
                     }
                   />
                   <span className="tc">{toClock(r.cue.start)}</span>
@@ -182,7 +179,7 @@ function CueImport({
                       <Icon name="spk" width={14} height={14} />
                     </button>
                   )}
-                  <span className="ip-badge">{!r.inRange ? 'Ngoài đoạn' : excluded.has(r.index) ? 'Đã bỏ chọn' : 'Trong đoạn'}</span>
+                  <span className="ip-badge">{!r.inRange ? 'Ngoài đoạn' : isChosen(r) ? 'Trong đoạn' : isAnnotationCue(r.cue.text) && !overrides.has(r.index) ? 'Chú thích' : 'Đã bỏ chọn'}</span>
                 </label>
               ))}
             </div>

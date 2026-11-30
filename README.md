@@ -38,9 +38,13 @@ CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout` và `/admin
 **Bài nghe từ YouTube:** trong *Bài nghe → Thêm bài nghe → Video* chọn "Dán link YouTube" (hoặc vẫn tải tệp lên như cũ). Luồng: dán link → chọn đoạn (≤ 3 phút, nút *Lấy mốc hiện tại*) → nhập câu (dán bản chép lời YouTube, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Trình phát dùng YouTube IFrame Player API; bài lưu ID video và mốc đầu/cuối đoạn, mốc câu tính từ đầu đoạn (câu ở 04:27 trong đoạn bắt đầu 04:20 hiển thị 00:07). Nút **Tạo transcript** hiện ngay khi link hợp lệ: CMS gọi máy chủ, máy chủ lấy phụ đề tiếng Trung của video, không có thì nhận dạng giọng nói, rồi CMS cho xem trước và chọn câu trong đoạn như khi dán transcript. Trình duyệt không tự lấy được phụ đề YouTube nên tính năng này cần Workhub cung cấp:
 
 ```
-POST /admin/youtube/transcripts   {videoId, language: "zh", start, end}   (start/end: giây trên video gốc, null = cả video)
-→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end, text}]}}
-404: không có phụ đề và không nhận dạng được · 413: đoạn quá dài để nhận dạng · 403: không có quyền
+POST /admin/youtube/transcripts   {videoId, language: "zh", start, end}
+  start/end: giây trên video gốc, gửi theo cặp 0 ≤ start < end, hoặc cả hai null = cả video
+→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text}]}}
+  cues[].start/end tính từ đầu video gốc; máy chủ chỉ trả câu bắt đầu trong [start, end)
+Lỗi {code, message}: 400 dữ liệu sai · 403 không có quyền · 404 không có phụ đề và không nhận dạng được
+  · 413 đoạn cần nhận dạng > 300 giây · 502 lỗi YouTube/Whisper · 503 đang bận (tối đa 2 request) hoặc chưa cấu hình
+Máy chủ xử lý tối đa 165 giây; CMS chờ 180 giây. CMS hiện nguyên `message` của máy chủ (trừ 403).
 ```
 
 Ở chế độ dữ liệu cục bộ nút bị tắt và có lời nhắc dán bản chép lời thay. API lưu thêm `video_source` và `youtube: {url, video_id, title, video_duration, clip_start, clip_end}`.

@@ -12,13 +12,22 @@ const MESSAGES: Record<TranscriptError['code'], string> = {
   network: 'Không tạo được transcript lúc này. Kiểm tra kết nối rồi thử lại.',
 };
 
+/**
+ * Máy chủ chỉ nhận start/end đi theo cặp và 0 ≤ start < end.
+ * Đoạn chưa chọn xong (mới có điểm bắt đầu) hoặc sai → gửi cả hai null = lấy cả video.
+ */
+export function withValidRange(req: TranscriptRequest): TranscriptRequest {
+  const ok = req.start != null && req.end != null && req.start >= 0 && req.start < req.end;
+  return ok ? req : { ...req, start: null, end: null };
+}
+
 export class GenerateTranscriptUseCase {
   constructor(private readonly repo: TranscriptRepository) {}
 
   async execute(req: TranscriptRequest): Promise<GenerateTranscriptResult> {
     if (!req.videoId) return { ok: false, code: 'invalid', message: 'Dán link YouTube hợp lệ trước.' };
     try {
-      const transcript = await this.repo.generate(req);
+      const transcript = await this.repo.generate(withValidRange(req));
       const cues = transcript.cues.filter((c) => c.text.trim()).sort((a, b) => a.start - b.start);
       if (!cues.length) return { ok: false, code: 'unavailable', message: MESSAGES.unavailable };
       return { ok: true, transcript: { ...transcript, cues } };

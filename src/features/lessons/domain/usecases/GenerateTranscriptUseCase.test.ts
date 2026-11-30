@@ -20,3 +20,12 @@ describe('GenerateTranscriptUseCase', () => {
     expect(!b.ok && b.message).toContain('không có phụ đề');
   });
 });
+
+describe('withValidRange', () => {
+  it('chỉ gửi đoạn khi đủ cặp và hợp lệ', async () => {
+    const { withValidRange } = await import('./GenerateTranscriptUseCase');
+    expect(withValidRange({ ...req, end: null })).toMatchObject({ start: null, end: null });
+    expect(withValidRange({ ...req, start: 300, end: 300 })).toMatchObject({ start: null, end: null });
+    expect(withValidRange(req)).toMatchObject({ start: 260, end: 335 });
+  });
+});

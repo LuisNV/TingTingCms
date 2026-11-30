@@ -42,3 +42,11 @@ describe('transcript', () => {
     expect(parseCues(vtt)[0]).toEqual({ start: 267, end: 269.6, text: '十五块。' });
   });
 });
+
+describe('isAnnotationCue', () => {
+  it('nhận ra dòng chú thích', async () => {
+    const { isAnnotationCue } = await import('./transcriptImport');
+    expect(['[音乐]', '（掌声）', '【笑声】', ' [Music] '].map(isAnnotationCue)).toEqual([true, true, true, true]);
+    expect(['你好', '[音乐] 你好', '他说（笑）好'].map(isAnnotationCue)).toEqual([false, false, false]);
+  });
+});
