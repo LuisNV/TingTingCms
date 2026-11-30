@@ -1,0 +1,57 @@
+import type { HskLevel, PublishStatus } from '@/shared/domain/types';
+import { uid } from '@/shared/lib/id';
+
+export const LESSON_TOPICS = ['Hội thoại hằng ngày', 'Truyện ngắn', 'Du lịch', 'Mua sắm'] as const;
+export type LessonTopic = (typeof LESSON_TOPICS)[number];
+
+export const DICTATION_LEVELS = ['Dễ · gợi ý pinyin', 'Vừa · gợi ý số chữ', 'Khó · không gợi ý'] as const;
+export type DictationLevel = (typeof DICTATION_LEVELS)[number];
+
+/** Màu ảnh bìa (chọn theo chỉ số). */
+export const COVER_GRADIENTS = [
+  'linear-gradient(135deg,#34D399,#059669)',
+  'linear-gradient(135deg,#60A5FA,#2563EB)',
+  'linear-gradient(135deg,#FBBF24,#F97316)',
+  'linear-gradient(135deg,#F472B6,#DB2777)',
+  'linear-gradient(135deg,#A78BFA,#6D28D9)',
+  'linear-gradient(135deg,#2DD4BF,#0F766E)',
+  'linear-gradient(135deg,#FF8A4C,#F43F5E)',
+] as const;
+
+export const HSK_BADGE_COLOR: Record<HskLevel, string> = {
+  1: '#1E9E55', 2: '#0A5BD3', 3: '#7C3AED', 4: '#C93400', 5: '#B4235A', 6: '#3C3C43',
+};
+
+export const MAX_COVER_LENGTH = 8;
+export const MAX_VIDEO_SECONDS = 180;
+
+/** Một câu trong video, thời gian tính bằng giây. */
+export interface Sentence {
+  id: string;
+  start: number | null;
+  end: number | null;
+  zh: string;
+  py: string;
+  vi: string;
+}
+
+export interface Lesson {
+  id: string;
+  title: string;
+  /** Chữ Hán trên ảnh bìa, tối đa 8 ký tự */
+  cover: string;
+  topic: LessonTopic;
+  hsk: HskLevel;
+  gradient: number;
+  /** "mm:ss" */
+  duration: string;
+  listens: string;
+  status: PublishStatus;
+  video: string;
+  level: DictationLevel;
+  sentences: Sentence[];
+}
+
+export const newSentence = (start: number | null = null, end: number | null = null, zh = '', py = '', vi = ''): Sentence => ({
+  id: uid(), start, end, zh, py, vi,
+});

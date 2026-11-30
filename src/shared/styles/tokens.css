@@ -1,0 +1,15 @@
+/* Design tokens — giao diện sáng theo app iOS TingTing */
+:root {
+  --bg: #ffffff; --soft: #f4f6f9; --tint: #eef3fc; --tint-2: #f5f8fe;
+  --fg: #1c1c1e; --muted: #6c6c70; --faint: #aeaeb2; --line: #e3e6ec; --div: #eef0f4; --line-strong: #d5dae3;
+  --accent: #0a5bd3; --accent-dark: #08479f; --on-accent: #ffffff;
+  --ok: #1e7a37; --ok-soft: #e9f8ee; --ok-dot: #34c759;
+  --warn: #9a3a00; --warn-soft: #fff1e3; --bad: #c2271d; --bad-soft: #fdecea;
+  --h1: #1e7a37; --h1-bg: #e9f8ee; --h2: #08479f; --h2-bg: #eef3fc; --h3: #6d28d9; --h3-bg: #f3eefd;
+  --h4: #9a3a00; --h4-bg: #fff1e3; --h5: #b4235a; --h5-bg: #fdebf2; --h6: #3c3c43; --h6-bg: #efeff4;
+  --f-ui: Inter, -apple-system, 'SF Pro Text', system-ui, 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --f-hz: Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --f-mark: 'Noto Serif SC', 'Songti SC', serif;
+  --f-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
