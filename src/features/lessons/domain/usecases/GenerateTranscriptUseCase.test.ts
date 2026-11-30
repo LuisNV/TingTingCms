@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TranscriptError } from '../entities/Transcript';
 import { GenerateTranscriptUseCase } from './GenerateTranscriptUseCase';
 
-const req = { videoId: 'q8Tz3mLr0Vk', language: 'zh', start: 260, end: 335 };
+const req = { videoId: 'q8Tz3mLr0Vk', language: 'zh', start: 260, end: 335, translate: true };
 
 describe('GenerateTranscriptUseCase', () => {
   it('sắp xếp câu và bỏ câu rỗng', async () => {

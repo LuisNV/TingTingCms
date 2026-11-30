@@ -165,6 +165,7 @@ function CueImport({
                   <span className="ip-text">
                     <span className="zh" lang="zh-CN">{r.cue.text}</span>
                     {r.cue.pinyin && <span className="py">{r.cue.pinyin}</span>}
+                    {r.cue.vi && <span className="vi">{r.cue.vi}</span>}
                   </span>
                   {canPlay && (
                     <button
@@ -192,7 +193,7 @@ function CueImport({
           )}
           {example && segStart > 0 && (
             <p className="note">
-              Ví dụ: câu ở <b>{toClock(example.cue.start)}</b> trên YouTube thành <b>{toTimecode(example.lessonStart!)}</b> trong bài. {preset?.some((c) => c.pinyin) ? 'Pinyin điền sẵn, nghĩa tiếng Việt điền tiếp trong danh sách câu.' : 'Pinyin và nghĩa điền tiếp trong danh sách câu.'}
+              Ví dụ: câu ở <b>{toClock(example.cue.start)}</b> trên YouTube thành <b>{toTimecode(example.lessonStart!)}</b> trong bài. {fillNote(preset)}
             </p>
           )}
           <div className="ip-actions">
@@ -209,6 +210,15 @@ function CueImport({
       )}
     </>
   );
+}
+
+/** Câu nhắc phần nào đã điền sẵn, phần nào điền tiếp. */
+function fillNote(cues?: Cue[]) {
+  const py = cues?.some((c) => c.pinyin);
+  const vi = cues?.some((c) => c.vi);
+  if (py && vi) return 'Pinyin và nghĩa tiếng Việt điền sẵn, nên đọc lại trong danh sách câu.';
+  if (py) return 'Pinyin điền sẵn, nghĩa tiếng Việt điền tiếp trong danh sách câu.';
+  return 'Pinyin và nghĩa điền tiếp trong danh sách câu.';
 }
 
 function JsonLinesImport({ vm }: { vm: LessonEditorViewModel }) {

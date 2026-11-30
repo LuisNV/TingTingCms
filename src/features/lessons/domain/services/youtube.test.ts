@@ -58,3 +58,11 @@ describe('pinyin từ máy chủ', () => {
     expect(s.map((x) => [x.start, x.end, x.zh, x.py])).toEqual([[2, 6.5, '你好', 'nǐ hǎo'], [7, 10, '十五块', '']]);
   });
 });
+
+describe('bản dịch từ máy chủ', () => {
+  it('đưa vi vào câu', async () => {
+    const { cuesToSentences } = await import('./transcriptImport');
+    const [s] = cuesToSentences([{ start: 262, end: 266.5, text: '你好，这个多少钱？', pinyin: 'nǐ hǎo', vi: 'Chào bạn, cái này bao nhiêu tiền?' }], 260, 335);
+    expect(s.vi).toBe('Chào bạn, cái này bao nhiêu tiền?');
+  });
+});

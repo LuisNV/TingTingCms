@@ -56,6 +56,10 @@ export const clipLength = (c: YouTubeClip): number | null =>
 
 export interface Lesson {
   id: string;
+  /** Phiên bản trên máy chủ, gửi kèm khi sửa để phát hiện ghi đè (409). Chưa có = bài chưa lưu lên máy chủ. */
+  revision?: number;
+  /** Số câu từ danh sách tóm tắt của máy chủ (danh sách không kèm câu). */
+  sentenceCount?: number;
   title: string;
   /** Chữ Hán trên ảnh bìa, tối đa 8 ký tự */
   cover: string;

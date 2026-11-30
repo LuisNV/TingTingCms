@@ -3,6 +3,7 @@ import { useFieldArray, useForm, useWatch, type Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
+import { apiErrorMessage } from '@/shared/data/apiResponse';
 import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
 import { fileSizeMb, readMediaDuration } from '@/shared/lib/media';
 import { toTimecode } from '@/shared/lib/time';
@@ -66,7 +67,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   async function generateTranscript() {
     const c = getValues('youtube');
     setGenError(null);
-    const res = await genMutation.mutateAsync({ videoId: c.videoId, language: 'zh', start: c.start, end: c.end });
+    const res = await genMutation.mutateAsync({ videoId: c.videoId, language: 'zh', start: c.start, end: c.end, translate: true });
     if (!res.ok) {
       setGenError({ code: res.code, message: res.message });
       return;
@@ -148,7 +149,14 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   async function submit(status: PublishStatus): Promise<boolean> {
     clearErrors();
     if (status === 'live') setShowTimingMsg(true);
-    const res = await save.mutateAsync({ lesson: getValues(), status });
+    let res;
+    try {
+      res = await save.mutateAsync({ lesson: getValues(), status });
+    } catch (error) {
+      setMessage(apiErrorMessage(error, 'Không lưu được bài nghe. Vui lòng thử lại.'));
+      setIsError(true);
+      return false;
+    }
     if (!res.ok) {
       Object.entries(res.errors)
         .filter(([k]) => !k.startsWith('sentences.'))

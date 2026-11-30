@@ -33,14 +33,14 @@ VITE_API_URL=http://localhost:8081/api/v1
 
 Khởi động lại Vite rồi đăng nhập bằng email hoặc số điện thoại của tài khoản Workhub. Tài khoản cần quyền `ADMIN` hoặc `EDITOR` trong `cms_user_roles`. Nếu CMS chạy trên domain riêng, thêm origin đó vào `CORS_ALLOWED_ORIGIN_PATTERNS` của backend. Chế độ cục bộ dùng tài khoản thử `admin@tingting.vn` / `tingting123`.
 
-CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout` và `/admin/vocab`. Danh sách tải theo trang, từ mới dùng POST, chỉnh sửa và thay đổi trạng thái dùng PUT kèm revision. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Mục bài nghe tiếp tục lưu cục bộ.
+CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout`, `/admin/vocab`, `/admin/lessons` và `/admin/youtube/transcripts`. Từ vựng và bài nghe tải danh sách theo trang (100 mục/trang); tạo mới dùng POST (máy chủ cấp id và `revision: 1`), sửa và đăng dùng PUT kèm `revision` của lần đọc gần nhất; `409` nghĩa là người khác đã lưu trước, CMS báo mở lại trang. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Đặc tả API bài nghe: `workhub-backend/docs/listening-lesson-api.md`.
 
 **Bài nghe từ YouTube:** trong *Bài nghe → Thêm bài nghe → Video* chọn "Dán link YouTube" (hoặc vẫn tải tệp lên như cũ). Luồng: dán link → chọn đoạn (≤ 3 phút, nút *Lấy mốc hiện tại*) → nhập câu (dán bản chép lời YouTube, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Trình phát dùng YouTube IFrame Player API; bài lưu ID video và mốc đầu/cuối đoạn, mốc câu tính từ đầu đoạn (câu ở 04:27 trong đoạn bắt đầu 04:20 hiển thị 00:07). Nút **Tạo transcript** hiện ngay khi link hợp lệ: CMS gọi máy chủ, máy chủ lấy phụ đề tiếng Trung của video, không có thì nhận dạng giọng nói, rồi CMS cho xem trước và chọn câu trong đoạn như khi dán transcript. Trình duyệt không tự lấy được phụ đề YouTube nên tính năng này cần Workhub cung cấp:
 
 ```
-POST /admin/youtube/transcripts   {videoId, language: "zh", start, end}
+POST /admin/youtube/transcripts   {videoId, language: "zh", start, end, translate: true}
   start/end: giây trên video gốc, gửi theo cặp 0 ≤ start < end, hoặc cả hai null = cả video
-→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text, pinyin?}]}}
+→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text, pinyin?, vi?}]}}
   cues[].start/end tính từ đầu video gốc; máy chủ chỉ trả câu bắt đầu trong [start, end)
 Lỗi {code, message}: 400 dữ liệu sai · 403 không có quyền · 404 không có phụ đề và không nhận dạng được
   · 413 đoạn cần nhận dạng > 300 giây · 502 lỗi YouTube/Whisper · 503 đang bận (tối đa 2 request) hoặc chưa cấu hình

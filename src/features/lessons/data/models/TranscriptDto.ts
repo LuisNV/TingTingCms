@@ -11,6 +11,7 @@ export const TranscriptDtoSchema = apiResponse(
         end: z.number().nullable().optional(),
         text: z.string(),
         pinyin: z.string().nullable().optional(),
+        vi: z.string().nullable().optional(),
       }),
     ),
   }),

@@ -11,10 +11,12 @@ export const SentenceDtoSchema = z.object({
 
 export const LessonDtoSchema = z.object({
   id: z.string(),
+  revision: z.number().int().nonnegative().optional(),
+  sentence_count: z.number().int().nonnegative().optional(),
   title: z.string(),
   cover_text: z.string().default(''),
   topic: z.string(),
-  hsk_level: z.number().int().min(1).max(6),
+  hsk_level: z.number().int(),
   cover_gradient: z.number().int().default(0),
   duration: z.string().default(''),
   listen_count: z.string().default('0'),
@@ -32,7 +34,7 @@ export const LessonDtoSchema = z.object({
     })
     .nullable()
     .default(null),
-  dictation_level: z.string(),
+  dictation_level: z.string().default('Vừa · gợi ý số chữ'),
   sentences: z.array(SentenceDtoSchema).default([]),
 });
 

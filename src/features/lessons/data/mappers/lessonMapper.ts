@@ -12,6 +12,8 @@ export const lessonMapper = {
   toDomain(d: LessonDto): Lesson {
     return {
       id: d.id,
+      revision: d.revision,
+      sentenceCount: d.sentence_count,
       title: d.title,
       cover: d.cover_text,
       topic: oneOf<LessonTopic>(LESSON_TOPICS, d.topic, 'Hội thoại hằng ngày'),
@@ -41,6 +43,7 @@ export const lessonMapper = {
   toDto(l: Lesson): LessonDto {
     return {
       id: l.id,
+      revision: l.revision,
       title: l.title,
       cover_text: l.cover,
       topic: l.topic,

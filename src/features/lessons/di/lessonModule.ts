@@ -5,6 +5,7 @@ import { TranscriptRemoteDataSource, TranscriptUnavailableDataSource } from '../
 import type { TranscriptRepository } from '../domain/repositories/TranscriptRepository';
 import { GenerateTranscriptUseCase } from '../domain/usecases/GenerateTranscriptUseCase';
 import { LessonLocalDataSource } from '../data/datasources/LessonLocalDataSource';
+import { LessonRemoteDataSource } from '../data/datasources/LessonRemoteDataSource';
 import { LessonRepositoryImpl } from '../data/repositories/LessonRepositoryImpl';
 import { CreateLessonDraftUseCase } from '../domain/usecases/CreateLessonDraftUseCase';
 import { GetLessonByIdUseCase } from '../domain/usecases/GetLessonByIdUseCase';
@@ -12,7 +13,7 @@ import { GetLessonListUseCase } from '../domain/usecases/GetLessonListUseCase';
 import { SaveLessonUseCase } from '../domain/usecases/SaveLessonUseCase';
 
 export function createLessonModule(
-  ds: LessonDataSource = new LessonLocalDataSource(),
+  ds: LessonDataSource = env.useRemoteApi ? new LessonRemoteDataSource(httpClient) : new LessonLocalDataSource(),
   transcripts: TranscriptRepository = env.useRemoteApi ? new TranscriptRemoteDataSource(httpClient) : new TranscriptUnavailableDataSource(),
 ) {
   const repo = new LessonRepositoryImpl(ds);
