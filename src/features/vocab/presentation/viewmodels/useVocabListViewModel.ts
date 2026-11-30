@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
+import { apiErrorMessage } from '@/shared/data/apiResponse';
 import { hskFilterOptions } from '@/shared/lib/hskFilter';
 import { filterVocab } from '../../domain/services/vocabFilter';
 import { useVocabListQuery } from '../queries/vocabQueries';
@@ -20,7 +21,7 @@ export function useVocabListViewModel() {
     hsk,
     query,
     isLoading: isPending,
-    error: error ? 'Không tải được danh sách từ.' : null,
+    error: error ? apiErrorMessage(error, 'Không tải được danh sách từ.') : null,
     setHsk,
     setQuery,
     openWord: (id: string) => navigate(`/vocab/${id}`),

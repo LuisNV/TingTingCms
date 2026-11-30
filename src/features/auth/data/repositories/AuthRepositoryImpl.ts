@@ -11,12 +11,12 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   async login(c: Credentials): Promise<Session> {
     const res = await this.ds.login(c.email, c.password);
-    tokenStorage.set(res.access_token, c.remember);
+    tokenStorage.set(res.access_token, c.remember, res.refresh_token);
     return { token: res.access_token, user: toUser(res.user) };
   }
 
   async logout(): Promise<void> {
-    const token = tokenStorage.get();
+    const token = tokenStorage.getRefresh() ?? tokenStorage.get();
     tokenStorage.clear();
     if (token) await this.ds.logout(token);
   }
@@ -29,6 +29,6 @@ export class AuthRepositoryImpl implements AuthRepository {
       tokenStorage.clear();
       return null;
     }
-    return { token, user: toUser(user) };
+    return { token: tokenStorage.get() ?? token, user: toUser(user) };
   }
 }

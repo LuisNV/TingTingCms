@@ -7,6 +7,8 @@ import type { VocabEditorViewModel } from '../viewmodels/useVocabEditorViewModel
 
 export function WordInfoSection({ vm }: { vm: VocabEditorViewModel }) {
   const { register, control, formState: { errors } } = vm.form;
+  const pos = vm.preview.pos;
+  const partsOfSpeech: readonly string[] = PARTS_OF_SPEECH;
   return (
     <Section title="Từ">
       <div className="card">
@@ -36,7 +38,8 @@ export function WordInfoSection({ vm }: { vm: VocabEditorViewModel }) {
           </Field>
           <Field label="Từ loại" htmlFor="v-pos">
             <select id="v-pos" className="input" {...register('pos')}>
-              {PARTS_OF_SPEECH.map((p) => <option key={p}>{p}</option>)}
+              {!partsOfSpeech.includes(pos) && <option value={pos}>{pos || "Chưa phân loại"}</option>}
+              {partsOfSpeech.map((p) => <option key={p}>{p}</option>)}
             </select>
           </Field>
         </div>
@@ -45,7 +48,9 @@ export function WordInfoSection({ vm }: { vm: VocabEditorViewModel }) {
         </Field>
         <div className="grid2">
           <Field label="Cấp HSK" required>
-            <ChipGroup ariaLabel="Cấp HSK" options={hskPickerOptions} value={vm.preview.hsk} onChange={vm.setHsk} />
+            {vm.lockHsk ? <span>HSK {vm.preview.hsk}</span> : (
+              <ChipGroup ariaLabel="Cấp HSK" options={hskPickerOptions} value={vm.preview.hsk} onChange={vm.setHsk} />
+            )}
           </Field>
           <Field label="Thứ tự trong cấp" htmlFor="v-ord" hint={vm.ordHint}>
             <input
@@ -60,7 +65,11 @@ export function WordInfoSection({ vm }: { vm: VocabEditorViewModel }) {
           </Field>
         </div>
         <Field label="Phát âm">
-          <UploadBox icon="spk" accept="audio/*" fileName={vm.audio} placeholder="Chọn tệp âm thanh" meta={vm.audioMeta} onFile={vm.setAudioFile} />
+          {vm.isRemote ? (
+            <input className="input" aria-label="Đường dẫn phát âm" placeholder="URL HTTPS hoặc /audio/…" {...register('audio')} />
+          ) : (
+            <UploadBox icon="spk" accept="audio/*" fileName={vm.audio} placeholder="Chọn tệp âm thanh" meta={vm.audioMeta} onFile={vm.setAudioFile} />
+          )}
         </Field>
       </div>
     </Section>

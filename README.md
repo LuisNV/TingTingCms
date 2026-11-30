@@ -25,22 +25,15 @@ npm test           # unit test tầng domain
 npm run build
 ```
 
-Mặc định dữ liệu lưu trong `localStorage` (có sẵn dữ liệu mẫu). Đặt `VITE_API_URL` trong `.env` để chuyển sang REST API thật — không phải sửa dòng UI nào, chỉ đổi DataSource:
+Mặc định CMS dùng dữ liệu mẫu trong `localStorage`. Để kết nối Workhub, tạo `.env.local` và đặt:
 
-```
-GET  /vocab      GET /vocab/:id      PUT /vocab/:id
-GET  /lessons    GET /lessons/:id    PUT /lessons/:id
-```
-
-**Đăng nhập:** mọi trang quản trị đều cần đăng nhập. Ở chế độ cục bộ dùng tài khoản thử `admin@tingting.vn` / `tingting123` (sai 5 lần sẽ bị khoá 15 phút). Với API thật:
-
-```
-POST /auth/login   {email, password} → {access_token, user: {id, full_name, email}}   (401 sai, 423 bị khoá)
-POST /auth/logout
-GET  /auth/me      → user của token
+```dotenv
+VITE_API_URL=http://localhost:8081/api/v1
 ```
 
-Token được gắn tự động vào mọi request (axios interceptor); gặp 401 thì xoá token và quay về `/login`. "Ghi nhớ đăng nhập" lưu token ở `localStorage`, không thì `sessionStorage`.
+Khởi động lại Vite rồi đăng nhập bằng email hoặc số điện thoại của tài khoản Workhub. Tài khoản cần quyền `ADMIN` hoặc `EDITOR` trong `cms_user_roles`. Nếu CMS chạy trên domain riêng, thêm origin đó vào `CORS_ALLOWED_ORIGIN_PATTERNS` của backend. Chế độ cục bộ dùng tài khoản thử `admin@tingting.vn` / `tingting123`.
+
+CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout` và `/admin/vocab`. Danh sách tải theo trang, từ mới dùng POST, chỉnh sửa và thay đổi trạng thái dùng PUT kèm revision. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Mục bài nghe tiếp tục lưu cục bộ.
 
 Đường dẫn: `/login`, `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
 
