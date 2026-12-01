@@ -1,18 +1,24 @@
-/** Đọc thời lượng (giây) của tệp video ngay trên trình duyệt. */
+const AUDIO_EXT = /\.(mp3|m4a|aac|wav|ogg|oga|flac)$/i;
+
+/** Tệp âm thanh (theo kiểu MIME hoặc đuôi tên tệp). */
+export const isAudioFile = (f: { name: string; type?: string }) =>
+  (f.type ?? '').startsWith('audio/') || AUDIO_EXT.test(f.name);
+
+/** Đọc thời lượng (giây) của tệp video hoặc âm thanh ngay trên trình duyệt. */
 export function readMediaDuration(file: File): Promise<number | null> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
-    const v = document.createElement('video');
-    v.preload = 'metadata';
-    v.onloadedmetadata = () => {
+    const el = document.createElement(isAudioFile(file) ? 'audio' : 'video');
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => {
       URL.revokeObjectURL(url);
-      resolve(Number.isFinite(v.duration) ? v.duration : null);
+      resolve(Number.isFinite(el.duration) ? el.duration : null);
     };
-    v.onerror = () => {
+    el.onerror = () => {
       URL.revokeObjectURL(url);
       resolve(null);
     };
-    v.src = url;
+    el.src = url;
   });
 }
 

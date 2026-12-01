@@ -24,7 +24,7 @@ function LessonEditor({ initial, isNew }: { initial: Lesson; isNew: boolean }) {
   });
   return (
     <>
-      <PageHeader title={vm.title} subtitle={`Dán link YouTube${features.lessonFileUpload ? ' hoặc tải video lên' : ''} → chọn đoạn → nhập câu → nghe thử → lưu nháp.`} />
+      <PageHeader title={vm.title} subtitle={`Dán link YouTube${features.lessonFileUpload ? ' hoặc tải video, âm thanh lên' : ''} → chọn đoạn → nhập câu → nghe thử → lưu nháp.`} />
       <div className="editor">
         <form className="form" noValidate onSubmit={vm.publish}>
           <LessonInfoSection vm={vm} />

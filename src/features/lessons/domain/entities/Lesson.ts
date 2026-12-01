@@ -25,6 +25,9 @@ export const HSK_BADGE_COLOR: Record<HskLevel, string> = {
 export const MAX_COVER_LENGTH = 8;
 export const MAX_VIDEO_SECONDS = 180;
 
+/** Tệp được nhận khi tải lên: video hoặc âm thanh. */
+export const UPLOAD_ACCEPT = 'video/*,audio/*,.mp3,.m4a,.aac,.wav';
+
 /** Một câu trong video, thời gian tính bằng giây. */
 export interface Sentence {
   id: string;

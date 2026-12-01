@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
 import { apiErrorMessage } from '@/shared/data/apiResponse';
 import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
-import { fileSizeMb, readMediaDuration } from '@/shared/lib/media';
+import { fileSizeMb, isAudioFile, readMediaDuration } from '@/shared/lib/media';
 import { toTimecode } from '@/shared/lib/time';
 import { clipLength, MAX_VIDEO_SECONDS, type Lesson, type VideoSource } from '../../domain/entities/Lesson';
 import { lessonDurationSec } from '../../domain/services/lessonValidation';
@@ -91,17 +91,17 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const sentenceCount = rows.filter((s) => s.zh?.trim()).length;
 
   async function onVideoFile(f: File) {
-    const mb = fileSizeMb(f);
+    const mb = `${fileSizeMb(f)} MB${isAudioFile(f) ? ' · âm thanh' : ''}`;
     setValue('video', f.name);
-    setVideoMeta(`${mb} MB · đang đọc thời lượng…`);
+    setVideoMeta(`${mb} · đang đọc thời lượng…`);
     const d = await readMediaDuration(f);
     if (d == null) {
-      setVideoMeta(`${mb} MB · không đọc được thời lượng, hãy nhập tay`);
+      setVideoMeta(`${mb} · không đọc được thời lượng, hãy nhập tay`);
       return;
     }
     const tc = toTimecode(d);
     setValue('duration', tc);
-    setVideoMeta(`${mb} MB · ${tc}${d > MAX_VIDEO_SECONDS ? ' · dài hơn 3 phút' : ''}`);
+    setVideoMeta(`${mb} · ${tc}${d > MAX_VIDEO_SECONDS ? ' · dài hơn 3 phút' : ''}`);
   }
 
   function addSentence() {
@@ -233,7 +233,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     message,
     isError,
     isSaving: save.isPending,
-    videoMeta: videoMeta ?? (preview.video ? 'Đã tải lên. Chọn tệp khác để thay.' : 'MP4 hoặc MOV, tối đa 3 phút'),
+    videoMeta: videoMeta ?? (preview.video ? 'Đã tải lên. Chọn tệp khác để thay.' : 'Video MP4, MOV hoặc âm thanh MP3, M4A · tối đa 3 phút'),
     panel,
     togglePanel: (p: Exclude<BulkPanel, 'none'>) => {
       setImportTab(null);

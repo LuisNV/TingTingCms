@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 import { features } from '@/shared/config/features';
 import { Field, Section, UploadBox } from '@/shared/ui';
-import { DICTATION_LEVELS, type VideoSource } from '../../domain/entities/Lesson';
+import { isAudioFile } from '@/shared/lib/media';
+import { DICTATION_LEVELS, UPLOAD_ACCEPT, type VideoSource } from '../../domain/entities/Lesson';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
 import { YouTubeSource } from './YouTubeSource';
 import '../lessons.css';
@@ -52,8 +53,15 @@ export function VideoSection({ vm }: { vm: LessonEditorViewModel }) {
           </>
         ) : (
           <>
-            <UploadBox icon="up" accept="video/*" fileName={vm.preview.video} placeholder="Chọn video bài nghe" meta={vm.videoMeta} onFile={vm.onVideoFile} />
-            <Field label="Thời lượng" htmlFor="l-dur" hint="Tự điền khi chọn video.">
+            <UploadBox
+              icon={vm.preview.video && isAudioFile({ name: vm.preview.video }) ? 'spk' : 'up'}
+              accept={UPLOAD_ACCEPT}
+              fileName={vm.preview.video}
+              placeholder="Chọn video hoặc tệp âm thanh"
+              meta={vm.videoMeta}
+              onFile={vm.onVideoFile}
+            />
+            <Field label="Thời lượng" htmlFor="l-dur" hint="Tự điền khi chọn tệp.">
               <input id="l-dur" className={clsx('input tnum')} placeholder="01:05" style={{ maxWidth: 140 }} {...register('duration')} />
             </Field>
           </>
