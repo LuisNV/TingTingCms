@@ -24,14 +24,12 @@ export interface SuggestedChar {
   memo: string;
 }
 
+/** Một từ trong câu, do máy chủ tách. */
 export interface CueWordHint {
   text: string;
   pinyin?: string;
-  /** Nghĩa tiếng Việt gợi ý của từ */
-  meaning?: string;
-  hsk?: number;
-  pos?: string;
-  characters?: SuggestedChar[];
+  /** true: có trong dữ liệu HSK · false: chưa có · undefined: máy chủ không cho biết */
+  inHsk?: boolean;
 }
 
 const STAMP_ONLY = /^\(?(\d{1,2}:)?\d{1,3}:\d{2}\)?$/;

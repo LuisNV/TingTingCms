@@ -10,7 +10,7 @@ export interface QuickAddInput {
   pos: Vocab['pos'];
   hsk: HskLevel;
   chars: CharInfo[];
-  example: Example | null;
+  examples: Example[];
 }
 
 /** Thêm từ vào kho ở dạng bản nháp (từ bài nghe): thứ tự = cuối cấp HSK đã chọn. */
@@ -30,7 +30,7 @@ export class QuickAddVocabUseCase {
         vi: input.vi.trim(),
         pos: input.pos,
         chars: input.chars,
-        examples: input.example ? [input.example] : [],
+        examples: input.examples,
       },
       'draft',
     );

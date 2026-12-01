@@ -22,14 +22,14 @@ describe('QuickAddVocabUseCase', () => {
     const r = await uc.execute({
       hz: '贵', py: ' guì ', vi: 'đắt', pos: 'Tính từ', hsk: 2,
       chars: [{ char: '贵', hv: 'Quý', mean: 'đắt', parts: [{ c: '贝', name: 'bối', mean: 'tiền' }], memo: '**Tiền** → đắt' }],
-      example: { zh: '太贵了。', py: 'tài guì le.', vi: 'Đắt quá.', note: '04:31 trên YouTube' },
+      examples: [{ zh: '太贵了。', py: 'tài guì le.', vi: 'Đắt quá.', note: '04:31 trên YouTube' }],
     });
     expect(r.ok && r.value).toMatchObject({ hz: '贵', py: 'guì', status: 'draft', hsk: 2, ord: 5, examples: [{ zh: '太贵了。' }], chars: [{ parts: [{ c: '贝' }] }] });
   });
   it('báo trùng khi từ đã có', async () => {
     const repo = memRepo([existing]);
     const r = await new QuickAddVocabUseCase(new CreateVocabDraftUseCase(repo), new SaveVocabUseCase(repo))
-      .execute({ hz: '钱', py: 'qián', vi: 'tiền', pos: 'Danh từ', hsk: 1, chars: [], example: null });
+      .execute({ hz: '钱', py: 'qián', vi: 'tiền', pos: 'Danh từ', hsk: 1, chars: [], examples: [] });
     expect(!r.ok && r.errors.hz).toContain('đã có');
   });
 });

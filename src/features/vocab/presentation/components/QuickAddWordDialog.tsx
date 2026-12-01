@@ -94,18 +94,19 @@ function QuickAddForm({ seed, onClose, onDone }: { seed: QuickAddSeed; onClose: 
         </Field>
         <Field label="Hán Việt">
           <div className="qa-hv">
+            {seed.hanViet && <b className="qa-hv-word">{seed.hanViet.toUpperCase()}</b>}
             {vm.hanViet.length ? (
               vm.hanViet.map((c) => (
                 <span key={c.char}><span lang="zh-CN" className="hz">{c.char}</span> <b>{c.hv}</b> <span className="muted">{c.mean}</span></span>
               ))
             ) : (
-              <span className="muted">Chưa có, điền ở trang đầy đủ</span>
+              !seed.hanViet && <span className="muted">Chưa có, điền ở trang đầy đủ</span>
             )}
           </div>
         </Field>
       </div>
 
-      <Field label="Cấp HSK" required hint={`Thứ tự trong cấp tự xếp cuối danh sách HSK ${vm.values.hsk}.`}>
+      <Field label="Cấp HSK" required hint={seed.hskNote ?? `Thứ tự trong cấp tự xếp cuối danh sách HSK ${vm.values.hsk}.`}>
         <ChipGroup ariaLabel="Cấp HSK" options={hskOptions} value={vm.values.hsk} onChange={vm.setHsk} />
       </Field>
 
@@ -127,27 +128,29 @@ function QuickAddForm({ seed, onClose, onDone }: { seed: QuickAddSeed; onClose: 
             ))}
           </div>
         )}
-        {seed.chars?.some((c) => c.parts.length || c.memo) && (
+        {seed.chars?.some((c) => c.parts.length > 0 || !!c.memo) && (
           <span className="hint warn-hint">Bộ phận và câu gợi nhớ là gợi ý tự động, nên kiểm tra.</span>
         )}
       </div>
 
-      {seed.example && (
+      {vm.exampleOptions.length > 0 && (
         <div className="field">
-          <span className="lbl">Câu ví dụ · lấy từ bài nghe</span>
-          <label className="qa-example">
-            <input type="checkbox" checked={vm.useExample} onChange={(e) => vm.setUseExample(e.target.checked)} />
-            <span className="qa-ex-text">
-              <span lang="zh-CN" className="hz">
-                {seed.example.zh.split(seed.hz).map((part, i) => (
-                  <Fragment key={i}>{i > 0 && <b className="accent">{seed.hz}</b>}{part}</Fragment>
-                ))}
+          <span className="lbl">Câu ví dụ</span>
+          {vm.exampleOptions.map((ex, i) => (
+            <label className="qa-example" key={i}>
+              <input type="checkbox" checked={vm.isPicked(i)} onChange={() => vm.togglePick(i)} />
+              <span className="qa-ex-text">
+                <span lang="zh-CN" className="hz">
+                  {ex.zh.split(seed.hz).map((part, j) => (
+                    <Fragment key={j}>{j > 0 && <b className="accent">{seed.hz}</b>}{part}</Fragment>
+                  ))}
+                </span>
+                {ex.py && <span className="muted sm">{ex.py}</span>}
+                {ex.vi && <span>{ex.vi}</span>}
               </span>
-              {seed.example.py && <span className="muted sm">{seed.example.py}</span>}
-              {seed.example.vi && <span>{seed.example.vi}</span>}
-            </span>
-            {seed.example.note && <span className="muted sm nowrap">{seed.example.note}</span>}
-          </label>
+              {ex.note && <span className="muted sm nowrap">{ex.note}</span>}
+            </label>
+          ))}
         </div>
       )}
 

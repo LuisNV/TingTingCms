@@ -5,7 +5,7 @@ import { TranscriptDtoSchema } from '../models/TranscriptDto';
 
 /**
  * POST /admin/youtube/transcripts  {videoId, language, start, end, translate}
- * → {code: 0, data: {source, language, cues: [{start, end, text, pinyin, vi}]}}
+ * → {code: 0, data: {source, language, cues: [{start, end, text, pinyin, vi, words}], vocabulary}}
  * 404: không có phụ đề và không nhận dạng được · 413: đoạn quá dài để nhận dạng giọng nói
  */
 export class TranscriptRemoteDataSource implements TranscriptRepository {
@@ -25,18 +25,27 @@ export class TranscriptRemoteDataSource implements TranscriptRepository {
           words: c.words?.map((w) => ({
             text: w.text,
             pinyin: w.pinyin ?? undefined,
-            meaning: w.meaning_vi ?? undefined,
-            hsk: w.hsk_level ?? undefined,
-            pos: w.part_of_speech ?? undefined,
-            characters: w.characters?.map((ch) => ({
-              char: ch.char,
-              hv: ch.han_viet,
-              mean: ch.meaning,
-              parts: ch.components.map((p) => ({ c: p.char, name: p.name, mean: p.meaning })),
-              memo: ch.mnemonic,
-            })),
+            inHsk: w.hsk === undefined ? undefined : w.hsk !== null,
           })),
-        })) };
+        })),
+        vocabulary: (d.vocabulary ?? []).map((v) => ({
+          hz: v.hanzi,
+          pinyin: v.pinyin ?? '',
+          count: v.count ?? 0,
+          meaning: v.meaningVi ?? '',
+          hanViet: v.hanViet ?? '',
+          hsk: v.hskLevel ?? null,
+          pos: v.wordType ?? '',
+          chars: (v.decomposition ?? []).map((ch) => ({
+            char: ch.character,
+            hv: ch.hanViet ?? '',
+            mean: '',
+            parts: (ch.components ?? []).map((p) => ({ c: p.character, name: p.hanViet ?? '', mean: p.meaningVi ?? '' })),
+            memo: ch.mnemonicVi ?? '',
+          })),
+          examples: (v.examples ?? []).map((x) => ({ zh: x.sentenceZh, py: x.pinyin ?? '', vi: x.translationVi ?? '' })),
+        })),
+      };
     } catch (e) {
       if (isAxiosError(e)) {
         const msg = typeof e.response?.data?.message === 'string' ? e.response.data.message : undefined;

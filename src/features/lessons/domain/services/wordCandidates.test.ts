@@ -17,8 +17,8 @@ describe('tokenizeCue', () => {
   });
 
   it('dùng cách tách của máy chủ khi có', () => {
-    const t = tokenizeCue({ start: 0, end: null, text: '太贵了', words: [{ text: '太' }, { text: '贵', pinyin: 'guì' }, { text: '了' }] }, new Set());
-    expect(t.map((x) => x.text)).toEqual(['太', '贵', '了']);
+    const t = tokenizeCue({ start: 0, end: null, text: '太贵了。', words: [{ text: '太' }, { text: '贵', pinyin: 'guì' }, { text: '了' }] }, new Set());
+    expect(t.map((x) => x.text)).toEqual(['太', '贵', '了', '。']);
     expect(t[1].pinyin).toBe('guì');
   });
 });

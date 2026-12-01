@@ -28,3 +28,4 @@
 .qa-audio{margin:0}
 .qa-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .qa-actions .muted{flex:1 1 220px;line-height:18px}
+.qa-hv-word{color:var(--accent);letter-spacing:.4px}

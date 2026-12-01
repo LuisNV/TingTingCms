@@ -19,8 +19,14 @@ export interface QuickAddSeed {
   pos?: string;
   /** Gợi ý Hán Việt / chiết tự từ máy chủ */
   chars?: CharInfo[];
+  /** Âm Hán Việt cả từ (gợi ý), ví dụ "cát tường vật" */
+  hanViet?: string;
   /** Câu ví dụ lấy từ nguồn; note: ví dụ "04:31 trên YouTube" */
   example: Example | null;
+  /** Câu ví dụ gợi ý thêm (AI), mặc định không chọn */
+  extraExamples?: Example[];
+  /** Ví dụ "AI ước lượng HSK 7 (CMS chỉ có HSK 1–6)" */
+  hskNote?: string;
   /** Ví dụ "Từ bài nghe đang soạn · xuất hiện ở câu 3" */
   context: string;
 }
@@ -34,7 +40,10 @@ const toPos = (s?: string): PartOfSpeech =>
 export function useQuickAddWordViewModel(seed: QuickAddSeed, onDone: (o: QuickAddOutcome) => void) {
   // Hán Việt: gợi ý của máy chủ trước, không có thì tra từ điển chữ thông dụng.
   const dictChars = syncCharsWithWord(seed.hz, [], new Map());
-  const chars = dictChars.map((c) => seed.chars?.find((s) => s.char === c.char) ?? c);
+  const chars = dictChars.map((c) => {
+    const sug = seed.chars?.find((s) => s.char === c.char);
+    return sug ? { ...sug, hv: sug.hv || c.hv, mean: sug.mean || c.mean } : c;
+  });
 
   const form = useForm<Vocab>({
     defaultValues: {
@@ -45,7 +54,9 @@ export function useQuickAddWordViewModel(seed: QuickAddSeed, onDone: (o: QuickAd
   const charsArray = useFieldArray({ control: form.control, name: 'chars' });
   const values = useWatch({ control: form.control }) as Vocab;
   const save = useQuickAddVocabMutation();
-  const [useExample, setUseExample] = useState(!!seed.example);
+  /** Danh sách câu ví dụ có thể chọn: câu trong bài (chọn sẵn) + gợi ý của AI. */
+  const exampleOptions = [...(seed.example ? [seed.example] : []), ...(seed.extraExamples ?? [])];
+  const [picked, setPicked] = useState<Set<number>>(() => new Set(seed.example ? [0] : []));
   const [error, setError] = useState<string | null>(null);
 
   const hanViet = (values.chars ?? []).filter((c) => c.hv).map((c) => ({ char: c.char, hv: c.hv, mean: c.mean }));
@@ -57,7 +68,7 @@ export function useQuickAddWordViewModel(seed: QuickAddSeed, onDone: (o: QuickAd
     try {
       res = await save.mutateAsync({
         hz: v.hz, py: v.py, vi: v.vi, pos: v.pos, hsk: v.hsk, chars: v.chars,
-        example: useExample && seed.example ? seed.example : null,
+        examples: exampleOptions.filter((_, i) => picked.has(i)),
       });
     } catch (e) {
       setError(apiErrorMessage(e, `Không lưu được từ “${seed.hz}”. Kiểm tra kết nối rồi thử lại.`));
@@ -84,8 +95,9 @@ export function useQuickAddWordViewModel(seed: QuickAddSeed, onDone: (o: QuickAd
     values,
     seed,
     hanViet,
-    useExample,
-    setUseExample,
+    exampleOptions,
+    isPicked: (i: number) => picked.has(i),
+    togglePick: (i: number) => setPicked((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; }),
     error,
     isSaving: save.isPending,
     setHsk: (h: HskLevel) => form.setValue('hsk', h),

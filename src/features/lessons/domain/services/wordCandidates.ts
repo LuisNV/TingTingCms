@@ -7,6 +7,8 @@ export interface CueToken {
   isWord: boolean;
   /** Pinyin của từ (khi máy chủ trả, hoặc ghép được từ pinyin cả câu) */
   pinyin?: string;
+  /** Máy chủ cho biết từ có trong dữ liệu HSK hay không */
+  inHsk?: boolean;
 }
 
 /** Trợ từ và từ quá phổ thông: không tính là "từ mới". */
@@ -70,7 +72,18 @@ function syllablesFor(cue: Cue): string[] | null {
  */
 export function tokenizeCue(cue: Cue, known: Set<string>): CueToken[] {
   if (cue.words?.length) {
-    return cue.words.map((w) => ({ text: w.text, isWord: [...w.text].some(isHan), pinyin: w.pinyin }));
+    // Máy chủ bỏ dấu câu khỏi words: trả lại đúng câu bằng cách chèn phần còn thiếu.
+    const out: CueToken[] = [];
+    let pos = 0;
+    for (const w of cue.words) {
+      const at = cue.text.indexOf(w.text, pos);
+      if (at < 0) continue;
+      if (at > pos) out.push({ text: cue.text.slice(pos, at), isWord: false });
+      out.push({ text: w.text, isWord: [...w.text].some(isHan), pinyin: w.pinyin?.replace(/\s+/g, ''), inHsk: w.inHsk });
+      pos = at + w.text.length;
+    }
+    if (pos < cue.text.length) out.push({ text: cue.text.slice(pos), isWord: false });
+    return out;
   }
   const dict = new Set([...COMMON, ...known]);
   const tokens: CueToken[] = [];
@@ -96,22 +109,23 @@ export interface NewWordCandidate {
   pinyin: string;
   /** Vị trí câu (trong danh sách truyền vào) có chứa từ này */
   cueIndexes: number[];
-  /** Gợi ý từ máy chủ (nếu có) */
-  hint?: NonNullable<Cue['words']>[number];
 }
 
-/** Từ chưa có trong kho, theo thứ tự xuất hiện; bỏ số, trợ từ, từ đã có. */
+/**
+ * Từ chưa có trong kho, theo thứ tự xuất hiện; bỏ số, trợ từ, từ đã có.
+ * Máy chủ đánh dấu từ có trong dữ liệu HSK (inHsk) thì cũng coi là đã có.
+ */
 export function findNewWords(cues: Cue[], known: Set<string>): NewWordCandidate[] {
   const byHz = new Map<string, NewWordCandidate>();
   cues.forEach((cue, idx) => {
     for (const t of tokenizeCue(cue, known)) {
-      if (!t.isWord || known.has(t.text) || isSkippableWord(t.text)) continue;
+      if (!t.isWord || t.inHsk === true || known.has(t.text) || isSkippableWord(t.text)) continue;
       const c = byHz.get(t.text);
       if (c) {
         if (!c.cueIndexes.includes(idx)) c.cueIndexes.push(idx);
         if (!c.pinyin && t.pinyin) c.pinyin = t.pinyin;
       } else {
-        byHz.set(t.text, { hz: t.text, pinyin: t.pinyin ?? '', cueIndexes: [idx], hint: cue.words?.find((w) => w.text === t.text) });
+        byHz.set(t.text, { hz: t.text, pinyin: t.pinyin ?? '', cueIndexes: [idx] });
       }
     }
   });

@@ -7,7 +7,7 @@ const req = { videoId: 'q8Tz3mLr0Vk', language: 'zh', start: 260, end: 335, tran
 describe('GenerateTranscriptUseCase', () => {
   it('sắp xếp câu và bỏ câu rỗng', async () => {
     const uc = new GenerateTranscriptUseCase({
-      generate: async () => ({ source: 'auto_captions', language: 'zh', cues: [{ start: 267, end: null, text: '十五块。' }, { start: 262, end: 266, text: '你好' }, { start: 270, end: null, text: ' ' }] }),
+      generate: async () => ({ source: 'auto_captions', language: 'zh', vocabulary: [], cues: [{ start: 267, end: null, text: '十五块。' }, { start: 262, end: 266, text: '你好' }, { start: 270, end: null, text: ' ' }] }),
     });
     const r = await uc.execute(req);
     expect(r.ok && r.transcript.cues.map((c) => c.start)).toEqual([262, 267]);

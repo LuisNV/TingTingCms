@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { Icon } from '@/shared/ui';
 import { NewWordsPanel, SegmentedSentence } from './NewWordsPanel';
 import { toClock, toTimecode } from '@/shared/lib/time';
+import type { WordSuggestion } from '../../domain/entities/Transcript';
 import { SentenceImportError } from '../../domain/services/sentenceImport';
 import { isAnnotationCue, parseCues, previewCues, type Cue, type CuePreview } from '../../domain/services/transcriptImport';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
@@ -50,7 +51,7 @@ export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
       {tab === 'json' ? (
         <JsonLinesImport vm={vm} />
       ) : tab === 'generated' && generated ? (
-        <CueImport key={tab} vm={vm} preset={generated.cues} presetNote={vm.transcript.sourceLabel} presetReview={vm.transcript.needsReview} />
+        <CueImport key={tab} vm={vm} preset={generated.cues} presetNote={vm.transcript.sourceLabel} presetReview={vm.transcript.needsReview} suggestions={generated.vocabulary} />
       ) : (
         <CueImport key={tab} vm={vm} fromFile={tab === 'subtitle'} />
       )}
@@ -59,8 +60,16 @@ export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
 }
 
 function CueImport({
-  vm, fromFile = false, preset, presetNote, presetReview,
-}: { vm: LessonEditorViewModel; fromFile?: boolean; preset?: Cue[]; presetNote?: string | null; presetReview?: boolean }) {
+  vm, fromFile = false, preset, presetNote, presetReview, suggestions,
+}: {
+  vm: LessonEditorViewModel;
+  fromFile?: boolean;
+  preset?: Cue[];
+  presetNote?: string | null;
+  presetReview?: boolean;
+  /** Gợi ý từ mới (AI) đi kèm transcript tự tạo */
+  suggestions?: WordSuggestion[];
+}) {
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
   const [replace, setReplace] = useState(true);
@@ -83,7 +92,7 @@ function CueImport({
   const chosen = parsed.rows.filter(isChosen);
   // Tách từ các câu được chọn và so với kho Từ vựng.
   const chosenCues = chosen.map((r) => r.cue);
-  const words = vm.newWords.ready && chosenCues.length ? vm.newWords.analyze(chosenCues) : null;
+  const words = vm.newWords.ready && chosenCues.length ? vm.newWords.analyze(chosenCues, suggestions) : null;
   const outCount = parsed.rows.filter((r) => !r.inRange).length;
   const inCount = parsed.rows.length - outCount;
   const canPlay = vm.isYouTube && vm.yt.playerReady;

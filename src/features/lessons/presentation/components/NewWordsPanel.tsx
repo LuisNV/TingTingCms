@@ -68,10 +68,15 @@ export function NewWordsPanel({ a, cues, nw }: { a: Analysis; cues: Cue[]; nw: N
               <div key={c.hz} className={clsx('nw-row', st === 'ignored' && 'ignored')}>
                 <span className="nw-hz" lang="zh-CN">{c.hz}</span>
                 <span className="nw-info">
-                  {c.pinyin && <span className="py">{c.pinyin}</span>}
+                  {(c.suggestion?.pinyin || c.pinyin) && (
+                    <span className="py">
+                      {c.suggestion?.pinyin || c.pinyin}
+                      {c.suggestion?.meaning && <span className="nw-mean"> · {c.suggestion.meaning}</span>}
+                    </span>
+                  )}
                   <span className="sub">{st === 'ignored' ? 'Đã bỏ qua trong bài này' : st === 'exists' ? 'Vừa có người khác thêm vào kho' : where}</span>
                 </span>
-                {c.hint?.hsk && st === 'new' ? <span className="nw-hsk">Gợi ý HSK {c.hint.hsk}</span> : <span />}
+                {c.suggestion?.hsk && st === 'new' ? <span className="nw-hsk">Gợi ý HSK {c.suggestion.hsk}</span> : <span />}
                 <span className="nw-act">
                   {st === 'new' && (
                     <>
@@ -95,7 +100,7 @@ export function NewWordsPanel({ a, cues, nw }: { a: Analysis; cues: Cue[]; nw: N
       )}
       {a.knownInText.length > 0 && (
         <div className="nw-foot">
-          Đã có trong kho: {a.knownInText.join(' · ')}. Số và trợ từ (了, 吧…) không liệt kê.
+          Đã có trong kho hoặc dữ liệu HSK: {a.knownInText.join(' · ')}. Số và trợ từ (了, 吧…) không liệt kê.
         </div>
       )}
       <QuickAddWordDialog seed={nw.seed} onClose={nw.close} onDone={nw.onDone} />

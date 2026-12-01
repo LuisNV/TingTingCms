@@ -35,12 +35,7 @@ Khởi động lại Vite rồi đăng nhập bằng email hoặc số điện t
 
 CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout`, `/admin/vocab`, `/admin/lessons` và `/admin/youtube/transcripts`. Từ vựng và bài nghe tải danh sách theo trang (100 mục/trang); tạo mới dùng POST (máy chủ cấp id và `revision: 1`), sửa và đăng dùng PUT kèm `revision` của lần đọc gần nhất; `409` nghĩa là người khác đã lưu trước, CMS báo mở lại trang. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Đặc tả API bài nghe: `workhub-backend/docs/listening-lesson-api.md`.
 
-**Từ chưa có trong kho** (bảng xem trước khi nhập câu từ transcript / phụ đề): câu được tách thành từ, từ chưa có trong kho Từ vựng (so cả bản nháp) gạch chân cam; bấm để mở hộp *Thêm từ vào kho* (pinyin, nghĩa, từ loại, HSK, chiết tự, câu ví dụ lấy từ bài) và lưu thành bản nháp. Số và trợ từ không liệt kê; *Bỏ qua* chỉ áp dụng cho bài đang soạn. Tách từ chạy ngay trên trình duyệt (`Intl.Segmenter` + từ điển là kho từ vựng và danh sách từ thông dụng); nếu API transcript trả thêm `cues[].words` thì CMS dùng cách tách và gợi ý của máy chủ:
-
-```
-cues[].words: [{ text, pinyin?, meaning_vi?, hsk_level?, part_of_speech?,
-                 characters?: [{ char, han_viet, meaning, components: [{char, name, meaning}], mnemonic }] }]
-```
+**Từ chưa có trong kho** (bảng xem trước khi nhập câu từ transcript / phụ đề): câu được tách thành từ, từ chưa có trong kho Từ vựng (so cả bản nháp) gạch chân cam; bấm để mở hộp *Thêm từ vào kho* (pinyin, nghĩa, từ loại, HSK, chiết tự, câu ví dụ lấy từ bài) và lưu thành bản nháp. Số và trợ từ không liệt kê; *Bỏ qua* chỉ áp dụng cho bài đang soạn. Với API Workhub (`translate: true`), CMS dùng `cues[].words` của máy chủ: từ có `hsk: null` và chưa có trong kho là từ mới; `vocabulary[]` (AI) điền sẵn nghĩa, Hán Việt, từ loại, cấp HSK (1–6; 7–9 chỉ hiện ghi chú), chiết tự (`decomposition`) và câu ví dụ gợi ý. Không có `words` (dán transcript, tệp phụ đề, `translate: false`) thì CMS tự tách từ trên trình duyệt (`Intl.Segmenter` + từ điển là kho từ vựng và danh sách từ thông dụng).
 
 **Xóa bài nghe** (menu ⋯ trên thẻ bài, hoặc mục *Xóa bài nghe* cuối trang sửa): bản nháp xác nhận một bước; bài đã đăng phải tích "Tôi hiểu…" và chỉ ADMIN được xóa (đọc từ `roles` của `/auth/me` nếu có, không có thì để máy chủ trả 403). Sau khi xóa có 10 giây để *Hoàn tác*. API này **chưa có trong đặc tả Workhub**, CMS đang gọi theo đề xuất:
 
@@ -55,7 +50,7 @@ GET    /auth/me                              nên trả thêm "roles": ["ADMIN" 
 ```
 POST /admin/youtube/transcripts   {videoId, language: "zh", start, end, translate: true}
   start/end: giây trên video gốc, gửi theo cặp 0 ≤ start < end, hoặc cả hai null = cả video
-→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text, pinyin?, vi?}]}}
+→ {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text, pinyin?, vi?, words?}], vocabulary?}}
   cues[].start/end tính từ đầu video gốc; máy chủ chỉ trả câu bắt đầu trong [start, end)
 Lỗi {code, message}: 400 dữ liệu sai · 403 không có quyền · 404 không có phụ đề và không nhận dạng được
   · 413 đoạn cần nhận dạng > 300 giây · 502 lỗi YouTube/Whisper · 503 đang bận (tối đa 2 request) hoặc chưa cấu hình

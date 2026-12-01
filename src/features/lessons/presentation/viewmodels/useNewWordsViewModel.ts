@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useKnownVocabSet, type QuickAddOutcome, type QuickAddSeed } from '@/features/vocab';
 import { isHskLevel, type HskLevel } from '@/shared/domain/types';
 import { toClock } from '@/shared/lib/time';
+import type { WordSuggestion } from '../../domain/entities/Transcript';
 import type { Cue } from '../../domain/services/transcriptImport';
 import { findNewWords, isSkippableWord, tokenizeCue, type CueToken, type NewWordCandidate } from '../../domain/services/wordCandidates';
 
@@ -27,14 +28,15 @@ export function useNewWordsViewModel(lessonHsk: HskLevel, isYouTube: boolean) {
     return s;
   };
 
-  function analyze(cues: Cue[]) {
+  function analyze(cues: Cue[], suggestions: WordSuggestion[] = []) {
     const k = knownForCompare();
     if (!k) return null;
-    const candidates = findNewWords(cues, k);
+    const bySug = new Map(suggestions.map((s) => [s.hz, s]));
+    const candidates = findNewWords(cues, k).map((c) => ({ ...c, suggestion: bySug.get(c.hz) }));
     const status = (hz: string): WordStatus =>
       added.has(hz) ? 'added' : exists.has(hz) ? 'exists' : ignored.has(hz) ? 'ignored' : 'new';
     const tokens = cues.map((c) => tokenizeCue(c, k));
-    const knownInText = [...new Set(tokens.flat().filter((t) => t.isWord && k.has(t.text) && !isSkippableWord(t.text)).map((t) => t.text))];
+    const knownInText = [...new Set(tokens.flat().filter((t) => t.isWord && (k.has(t.text) || t.inHsk === true) && !isSkippableWord(t.text)).map((t) => t.text))];
     return {
       candidates,
       tokens,
@@ -46,17 +48,21 @@ export function useNewWordsViewModel(lessonHsk: HskLevel, isYouTube: boolean) {
     };
   }
 
-  function open(c: NewWordCandidate, cues: Cue[]) {
+  function open(c: NewWordCandidate & { suggestion?: WordSuggestion }, cues: Cue[]) {
     const cue = cues[c.cueIndexes[0]];
-    const hint = c.hint;
+    const s = c.suggestion;
+    const sugHsk = s?.hsk ?? null;
     setSeed({
       hz: c.hz,
-      py: c.pinyin || hint?.pinyin || '',
-      vi: hint?.meaning ?? '',
-      hsk: hint?.hsk && isHskLevel(hint.hsk) ? hint.hsk : lessonHsk,
-      hskSuggested: !!(hint?.hsk && isHskLevel(hint.hsk)),
-      pos: hint?.pos,
-      chars: hint?.characters,
+      py: s?.pinyin || c.pinyin || '',
+      vi: s?.meaning ?? '',
+      hsk: sugHsk != null && isHskLevel(sugHsk) ? sugHsk : lessonHsk,
+      hskSuggested: sugHsk != null && isHskLevel(sugHsk),
+      hskNote: sugHsk != null && !isHskLevel(sugHsk) ? `AI ước lượng HSK ${sugHsk} (CMS chỉ có HSK 1–6)` : undefined,
+      pos: s?.pos || undefined,
+      chars: s?.chars.length ? s.chars : undefined,
+      hanViet: s?.hanViet || undefined,
+      extraExamples: s?.examples.map((x) => ({ ...x, note: 'Ví dụ do AI gợi ý' })),
       example: cue
         ? { zh: cue.text, py: cue.pinyin ?? '', vi: cue.vi ?? '', note: isYouTube ? `${toClock(cue.start)} trên YouTube` : '' }
         : null,
