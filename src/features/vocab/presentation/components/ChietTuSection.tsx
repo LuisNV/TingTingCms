@@ -34,7 +34,7 @@ function CharBreakdown({ index, char, control, register }: { index: number; char
   );
 }
 
-export function ChietTuSection({ vm }: { vm: VocabEditorViewModel }) {
+export function ChietTuSection({ vm }: { vm: Pick<VocabEditorViewModel, 'form' | 'chars'> }) {
   const { control, register } = vm.form;
   const fields = vm.chars.fields;
   return (

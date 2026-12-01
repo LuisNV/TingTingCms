@@ -11,6 +11,27 @@ export interface Cue {
   pinyin?: string;
   /** Nghĩa tiếng Việt, khi máy chủ dịch kèm */
   vi?: string;
+  /** Câu đã tách từ, khi máy chủ trả kèm (kèm gợi ý để thêm từ mới vào kho) */
+  words?: CueWordHint[];
+}
+
+/** Gợi ý cho một chữ của từ (Hán Việt, chiết tự) — cùng dạng dữ liệu với mục Từ vựng. */
+export interface SuggestedChar {
+  char: string;
+  hv: string;
+  mean: string;
+  parts: { c: string; name: string; mean: string }[];
+  memo: string;
+}
+
+export interface CueWordHint {
+  text: string;
+  pinyin?: string;
+  /** Nghĩa tiếng Việt gợi ý của từ */
+  meaning?: string;
+  hsk?: number;
+  pos?: string;
+  characters?: SuggestedChar[];
 }
 
 const STAMP_ONLY = /^\(?(\d{1,2}:)?\d{1,3}:\d{2}\)?$/;

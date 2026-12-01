@@ -8,15 +8,19 @@ import { CreateVocabDraftUseCase } from '../domain/usecases/CreateVocabDraftUseC
 import { GetVocabByIdUseCase } from '../domain/usecases/GetVocabByIdUseCase';
 import { GetVocabListUseCase } from '../domain/usecases/GetVocabListUseCase';
 import { SaveVocabUseCase } from '../domain/usecases/SaveVocabUseCase';
+import { QuickAddVocabUseCase } from '../domain/usecases/QuickAddVocabUseCase';
 
 /** Composition root của feature: ghép data source → repository → use case. */
 export function createVocabModule(ds: VocabDataSource = env.useRemoteApi ? new VocabRemoteDataSource(httpClient) : new VocabLocalDataSource()) {
   const repo = new VocabRepositoryImpl(ds);
+  const createVocabDraft = new CreateVocabDraftUseCase(repo);
+  const saveVocab = new SaveVocabUseCase(repo, !(ds instanceof VocabRemoteDataSource));
   return {
     getVocabList: new GetVocabListUseCase(repo),
     getVocabById: new GetVocabByIdUseCase(repo),
-    createVocabDraft: new CreateVocabDraftUseCase(repo),
-    saveVocab: new SaveVocabUseCase(repo, !(ds instanceof VocabRemoteDataSource)),
+    createVocabDraft,
+    saveVocab,
+    quickAddVocab: new QuickAddVocabUseCase(createVocabDraft, saveVocab),
   };
 }
 

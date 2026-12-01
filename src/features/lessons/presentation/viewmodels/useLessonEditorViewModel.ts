@@ -15,6 +15,7 @@ import { importSentences, SentenceImportError } from '../../domain/services/sent
 import { nextBlankSentence, timingSummary, validateTimings } from '../../domain/services/sentenceTiming';
 import { needsReview, TRANSCRIPT_SOURCE_LABEL, type GeneratedTranscript } from '../../domain/entities/Transcript';
 import { useCanGenerateTranscript, useGenerateTranscriptMutation, useSaveLessonMutation } from '../queries/lessonQueries';
+import { useNewWordsViewModel } from './useNewWordsViewModel';
 import { useYouTubeClipViewModel } from './useYouTubeClipViewModel';
 
 export type LessonForm = Lesson;
@@ -46,6 +47,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const isYouTube = preview.source === 'youtube';
   const durationSec = lessonDurationSec(preview);
   const yt = useYouTubeClipViewModel(form, sentences, isYouTube);
+  const newWords = useNewWordsViewModel(preview.hsk, isYouTube);
 
   // Tạo transcript từ video YouTube (qua máy chủ).
   const canGenerate = useCanGenerateTranscript();
@@ -195,6 +197,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     preview,
     isYouTube,
     yt,
+    newWords,
     transcript: {
       canGenerate,
       isGenerating: genMutation.isPending,

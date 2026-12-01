@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Icon } from '@/shared/ui';
+import { NewWordsPanel, SegmentedSentence } from './NewWordsPanel';
 import { toClock, toTimecode } from '@/shared/lib/time';
 import { SentenceImportError } from '../../domain/services/sentenceImport';
 import { isAnnotationCue, parseCues, previewCues, type Cue, type CuePreview } from '../../domain/services/transcriptImport';
@@ -80,6 +81,9 @@ function CueImport({
 
   const isChosen = (r: CuePreview) => r.inRange && (overrides.get(r.index) ?? !isAnnotationCue(r.cue.text));
   const chosen = parsed.rows.filter(isChosen);
+  // Tách từ các câu được chọn và so với kho Từ vựng.
+  const chosenCues = chosen.map((r) => r.cue);
+  const words = vm.newWords.ready && chosenCues.length ? vm.newWords.analyze(chosenCues) : null;
   const outCount = parsed.rows.filter((r) => !r.inRange).length;
   const inCount = parsed.rows.length - outCount;
   const canPlay = vm.isYouTube && vm.yt.playerReady;
@@ -163,7 +167,11 @@ function CueImport({
                   <span className="tc">{toClock(r.cue.start)}</span>
                   <b className="tc">{r.lessonStart != null ? toTimecode(r.lessonStart) : '—'}</b>
                   <span className="ip-text">
-                    <span className="zh" lang="zh-CN">{r.cue.text}</span>
+                    {words && chosen.indexOf(r) >= 0 ? (
+                      <SegmentedSentence index={chosen.indexOf(r)} a={words} cues={chosenCues} nw={vm.newWords} />
+                    ) : (
+                      <span className="zh" lang="zh-CN">{r.cue.text}</span>
+                    )}
                     {r.cue.pinyin && <span className="py">{r.cue.pinyin}</span>}
                     {r.cue.vi && <span className="vi">{r.cue.vi}</span>}
                   </span>
@@ -188,6 +196,7 @@ function CueImport({
               ))}
             </div>
           </div>
+          {words && <NewWordsPanel a={words} cues={chosenCues} nw={vm.newWords} />}
           {canPlay && (
             <p className="note" style={{ paddingBlock: 8 }}>Bấm loa để nghe câu trước khi chọn. Bỏ chọn câu nghe sai hoặc không cần.</p>
           )}

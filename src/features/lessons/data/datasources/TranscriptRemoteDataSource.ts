@@ -16,7 +16,27 @@ export class TranscriptRemoteDataSource implements TranscriptRepository {
       // Nhận dạng giọng nói có thể mất vài phút.
       const { data } = await this.http.post('/admin/youtube/transcripts', req, { timeout: 180_000 });
       const d = TranscriptDtoSchema.parse(data).data;
-      return { source: d.source, language: d.language, cues: d.cues.map((c) => ({ start: c.start, end: c.end ?? null, text: c.text, pinyin: c.pinyin ?? undefined, vi: c.vi || undefined })) };
+      return { source: d.source, language: d.language, cues: d.cues.map((c) => ({
+          start: c.start,
+          end: c.end ?? null,
+          text: c.text,
+          pinyin: c.pinyin ?? undefined,
+          vi: c.vi || undefined,
+          words: c.words?.map((w) => ({
+            text: w.text,
+            pinyin: w.pinyin ?? undefined,
+            meaning: w.meaning_vi ?? undefined,
+            hsk: w.hsk_level ?? undefined,
+            pos: w.part_of_speech ?? undefined,
+            characters: w.characters?.map((ch) => ({
+              char: ch.char,
+              hv: ch.han_viet,
+              mean: ch.meaning,
+              parts: ch.components.map((p) => ({ c: p.char, name: p.name, mean: p.meaning })),
+              memo: ch.mnemonic,
+            })),
+          })),
+        })) };
     } catch (e) {
       if (isAxiosError(e)) {
         const msg = typeof e.response?.data?.message === 'string' ? e.response.data.message : undefined;

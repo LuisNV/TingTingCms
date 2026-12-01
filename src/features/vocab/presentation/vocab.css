@@ -1,0 +1,30 @@
+/* ---------- Hộp thêm nhanh từ vào kho ---------- */
+.qa-dialog{border:0;padding:0;border-radius:28px;width:calc(100% - 32px);max-width:680px;max-height:calc(100vh - 32px);box-shadow:0 24px 64px rgba(0,0,0,.24);color:var(--fg)}
+.qa-dialog::backdrop{background:rgba(28,28,30,.36)}
+.qa-body{padding:24px;display:flex;flex-direction:column;gap:16px}
+.qa-head{display:flex;align-items:flex-start;gap:14px}
+.qa-char{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:64px;padding:0 12px;box-sizing:border-box;border-radius:16px;background:var(--tint);font:500 32px/1 var(--f-hz);white-space:nowrap}
+.qa-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.qa-title h2{margin:0;font-size:22px;line-height:28px;font-weight:700}
+.qa-title span{font-size:14px;color:var(--muted)}
+.qa-close{width:44px;height:44px;border-radius:22px;background:var(--soft)}
+.qa-hv{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 12px;border-radius:12px;background:var(--soft);box-sizing:border-box}
+.qa-hv .hz{font-size:18px}
+.qa-body .muted{color:var(--muted)}
+.qa-body .sm{font-size:13px}
+.qa-body .nowrap{white-space:nowrap}
+.qa-body .accent{color:var(--accent)}
+.warn-hint{color:var(--warn)!important}
+.qa-ct{display:flex;flex-direction:column;gap:8px}
+.qa-ct .sec>h2{padding-left:0}
+.qa-ct-preview{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px}
+.qa-ct-preview .p-chip{background:#fff}
+.qa-ct-preview .plus-sm{color:var(--faint);font-weight:600}
+.qa-memo{flex-basis:100%;font-size:14px;margin-top:2px}
+.qa-example{font-size:15px!important;font-weight:400!important;color:var(--fg)!important;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;cursor:pointer}
+.qa-example input{width:18px;height:18px;margin:4px 0 0;accent-color:var(--accent);flex:none}
+.qa-ex-text{flex:1;display:flex;flex-direction:column;gap:2px}
+.qa-ex-text .hz{font-size:18px}
+.qa-audio{margin:0}
+.qa-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.qa-actions .muted{flex:1 1 220px;line-height:18px}

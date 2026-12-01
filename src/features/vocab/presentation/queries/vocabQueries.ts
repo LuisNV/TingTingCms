@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
+import { useMemo } from 'react';
 import type { Vocab } from '../../domain/entities/Vocab';
+import type { QuickAddInput } from '../../domain/usecases/QuickAddVocabUseCase';
 import { useVocabModule } from '../../di/VocabModuleContext';
 
 export const vocabKeys = {
@@ -40,6 +42,26 @@ export function useSaveVocabMutation() {
       if (!res.ok) return;
       qc.invalidateQueries({ queryKey: vocabKeys.list() });
       qc.setQueryData(vocabKeys.detail(res.value.id), res.value);
+    },
+  });
+}
+
+/** Tập chữ Hán của mọi từ trong kho (cả bản nháp), để biết từ nào chưa có. undefined khi chưa tải xong. */
+export function useKnownVocabSet(): Set<string> | undefined {
+  const { data } = useVocabListQuery();
+  return useMemo(() => (data ? new Set(data.map((v) => v.hz.trim())) : undefined), [data]);
+}
+
+export function useQuickAddVocabMutation() {
+  const { quickAddVocab } = useVocabModule();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: QuickAddInput) => quickAddVocab.execute(input),
+    onSuccess: (res) => {
+      if (!res.ok) return;
+      qc.setQueryData<Vocab[]>(vocabKeys.list(), (list) => (list ? [...list, res.value] : list));
+      qc.setQueryData(vocabKeys.detail(res.value.id), res.value);
+      qc.invalidateQueries({ queryKey: vocabKeys.list() });
     },
   });
 }

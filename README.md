@@ -35,6 +35,13 @@ Khởi động lại Vite rồi đăng nhập bằng email hoặc số điện t
 
 CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout`, `/admin/vocab`, `/admin/lessons` và `/admin/youtube/transcripts`. Từ vựng và bài nghe tải danh sách theo trang (100 mục/trang); tạo mới dùng POST (máy chủ cấp id và `revision: 1`), sửa và đăng dùng PUT kèm `revision` của lần đọc gần nhất; `409` nghĩa là người khác đã lưu trước, CMS báo mở lại trang. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Đặc tả API bài nghe: `workhub-backend/docs/listening-lesson-api.md`.
 
+**Từ chưa có trong kho** (bảng xem trước khi nhập câu từ transcript / phụ đề): câu được tách thành từ, từ chưa có trong kho Từ vựng (so cả bản nháp) gạch chân cam; bấm để mở hộp *Thêm từ vào kho* (pinyin, nghĩa, từ loại, HSK, chiết tự, câu ví dụ lấy từ bài) và lưu thành bản nháp. Số và trợ từ không liệt kê; *Bỏ qua* chỉ áp dụng cho bài đang soạn. Tách từ chạy ngay trên trình duyệt (`Intl.Segmenter` + từ điển là kho từ vựng và danh sách từ thông dụng); nếu API transcript trả thêm `cues[].words` thì CMS dùng cách tách và gợi ý của máy chủ:
+
+```
+cues[].words: [{ text, pinyin?, meaning_vi?, hsk_level?, part_of_speech?,
+                 characters?: [{ char, han_viet, meaning, components: [{char, name, meaning}], mnemonic }] }]
+```
+
 **Xóa bài nghe** (menu ⋯ trên thẻ bài, hoặc mục *Xóa bài nghe* cuối trang sửa): bản nháp xác nhận một bước; bài đã đăng phải tích "Tôi hiểu…" và chỉ ADMIN được xóa (đọc từ `roles` của `/auth/me` nếu có, không có thì để máy chủ trả 403). Sau khi xóa có 10 giây để *Hoàn tác*. API này **chưa có trong đặc tả Workhub**, CMS đang gọi theo đề xuất:
 
 ```
