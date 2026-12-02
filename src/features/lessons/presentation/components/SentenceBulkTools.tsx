@@ -26,13 +26,18 @@ const TRANSCRIPT_PLACEHOLDER = `4:22
 4:27
 十五块。`;
 
-/** Nhập nhiều câu: transcript YouTube, tệp phụ đề, hoặc JSON / từng dòng như trước. */
+/**
+ * Nhập nhiều câu. Nguồn YouTube: transcript tự tạo, dán transcript YouTube, tệp phụ đề, JSON.
+ * Nguồn tải tệp lên: chỉ tệp phụ đề và JSON / từng dòng (không có transcript YouTube).
+ */
 export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
   const generated = vm.isYouTube ? vm.transcript.result : null;
-  const [tab, setTab] = useState<ImportTab>(
-    vm.importTab && (vm.importTab !== 'generated' || generated) ? vm.importTab : generated ? 'generated' : vm.isYouTube ? 'transcript' : 'json',
-  );
-  const tabs = generated ? [{ value: 'generated' as const, label: 'Transcript tự tạo' }, ...TABS] : TABS;
+  const base = vm.isYouTube ? TABS : TABS.filter((t) => t.value !== 'transcript');
+  const tabs = generated ? [{ value: 'generated' as const, label: 'Transcript tự tạo' }, ...base] : base;
+  const [tab, setTab] = useState<ImportTab>(() => {
+    const wanted = vm.importTab ?? (generated ? 'generated' : vm.isYouTube ? 'transcript' : 'subtitle');
+    return tabs.some((t) => t.value === wanted) ? wanted : tabs[0].value;
+  });
   const ref = useRef<HTMLDivElement>(null);
   // Mở từ nút "Tạo transcript" ở trên → cuộn tới bảng xem trước.
   useEffect(() => {

@@ -95,7 +95,7 @@ export function SentencesSection({ vm }: { vm: LessonEditorViewModel }) {
             <button className="btn text sm" type="button" onClick={vm.addSentence}><Icon name="plus" />Thêm câu</button>
           )}
           <button className="btn text sm" type="button" aria-expanded={vm.panel === 'paste'} onClick={() => vm.togglePanel('paste')}>
-            Dán transcript / tệp .srt .vtt
+            {yt ? 'Dán transcript / tệp .srt .vtt' : 'Nhập tệp .srt .vtt / JSON'}
           </button>
           <button className="btn text sm" type="button" aria-expanded={vm.panel === 'json'} onClick={() => vm.togglePanel('json')}>Xem JSON</button>
         </div>
