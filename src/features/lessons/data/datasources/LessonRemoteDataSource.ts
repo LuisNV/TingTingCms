@@ -8,7 +8,7 @@ import type { LessonDataSource } from './LessonDataSource';
 /**
  * Workhub: GET /admin/lessons (phân trang), GET /admin/lessons/:id,
  * POST /admin/lessons (tạo, server cấp id + revision 1), PUT /admin/lessons/:id (kèm revision, 409 khi cũ).
- * Xóa (chưa có trong đặc tả Workhub, đề xuất): DELETE /admin/lessons/:id?revision=N (xóa mềm),
+ * Xóa mềm: DELETE /admin/lessons/:id?revision=N (xóa mềm),
  * POST /admin/lessons/:id/restore (hoàn tác) → trả lại bài đầy đủ.
  */
 const path = '/admin/lessons';
@@ -17,6 +17,7 @@ const lessonSchema = LessonDtoSchema.extend({ revision: z.number().int().nonnega
 /** Danh sách chỉ trả tóm tắt, không có câu và thông tin YouTube. */
 const summarySchema = z.object({
   id: z.string(),
+  revision: z.number().int().positive().optional(),
   title: z.string(),
   cover_text: z.string().default(''),
   topic: z.string(),
@@ -96,8 +97,8 @@ export class LessonRemoteDataSource implements LessonDataSource {
     }
   }
 
-  async restore(id: string) {
-    const { data } = await this.http.post(`${path}/${encodeURIComponent(id)}/restore`);
+  async restore(id: string, revision?: number) {
+    const { data } = await this.http.post(`${path}/${encodeURIComponent(id)}/restore`, null, { params: { revision } });
     return apiResponse(lessonSchema).parse(data).data;
   }
 }

@@ -94,7 +94,7 @@ export function useRestoreLessonMutation() {
   const { restoreLesson } = useLessonModule();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => restoreLesson.execute(id),
+    mutationFn: ({ id, revision }: { id: string; revision?: number }) => restoreLesson.execute(id, revision),
     onSuccess: (l) => {
       qc.setQueryData(lessonKeys.detail(l.id), l);
       qc.invalidateQueries({ queryKey: lessonKeys.list() });

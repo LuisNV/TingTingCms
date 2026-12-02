@@ -5,5 +5,5 @@ export interface LessonDataSource {
   get(id: string): Promise<LessonDto | null>;
   upsert(dto: LessonDto, file?: File): Promise<LessonDto>;
   remove(id: string, revision: number | undefined): Promise<void>;
-  restore(id: string): Promise<LessonDto>;
+  restore(id: string, revision?: number): Promise<LessonDto>;
 }

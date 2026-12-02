@@ -23,7 +23,7 @@ export class LessonRepositoryImpl implements LessonRepository {
     return this.ds.remove(id, revision);
   }
 
-  async restore(id: string): Promise<Lesson> {
-    return lessonMapper.toDomain(await this.ds.restore(id));
+  async restore(id: string, revision?: number): Promise<Lesson> {
+    return lessonMapper.toDomain(await this.ds.restore(id, revision));
   }
 }
