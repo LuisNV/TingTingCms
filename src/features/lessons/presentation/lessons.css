@@ -186,3 +186,4 @@
   .nw-act{grid-column:1/-1;justify-content:flex-start}
 }
 .nw-mean{color:var(--fg);font-weight:400}
+.tr-text .warn-text{color:var(--warn)}

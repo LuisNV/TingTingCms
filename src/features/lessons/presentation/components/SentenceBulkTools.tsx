@@ -31,7 +31,7 @@ const TRANSCRIPT_PLACEHOLDER = `4:22
  * Nguồn tải tệp lên: chỉ tệp phụ đề và JSON / từng dòng (không có transcript YouTube).
  */
 export function PastePanel({ vm }: { vm: LessonEditorViewModel }) {
-  const generated = vm.isYouTube ? vm.transcript.result : null;
+  const generated = vm.transcript.result;
   const base = vm.isYouTube ? TABS : TABS.filter((t) => t.value !== 'transcript');
   const tabs = generated ? [{ value: 'generated' as const, label: 'Transcript tự tạo' }, ...base] : base;
   const [tab, setTab] = useState<ImportTab>(() => {
@@ -159,9 +159,11 @@ function CueImport({
         <>
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
             <b style={{ fontSize: 14 }}>Xem trước: {chosen.length} câu được chọn</b>
-            <span className="hint">
-              {inCount} câu trong đoạn{outCount > 0 ? ` · ${outCount} câu ngoài đoạn sẽ bỏ qua` : ''}
-            </span>
+            {vm.isYouTube && (
+              <span className="hint">
+                {inCount} câu trong đoạn{outCount > 0 ? ` · ${outCount} câu ngoài đoạn sẽ bỏ qua` : ''}
+              </span>
+            )}
           </div>
           <div className="import-preview">
             <div className="ip-scroll">

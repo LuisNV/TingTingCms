@@ -57,3 +57,15 @@ describe('TranscriptRemoteDataSource — response mới (words.hsk + vocabulary)
     expect(findNewWords([cue], new Set(['熊猫'])).map((w) => w.hz)).toEqual(['吉祥物']);
   });
 });
+
+describe('generateFromFile', () => {
+  it('gửi multipart file + translate tới /admin/audio/transcripts', async () => {
+    let url = ''; let body: FormData | null = null;
+    const h = { post: async (u: string, b: FormData) => { url = u; body = b; return { data: SAMPLE }; } } as unknown as AxiosInstance;
+    const t = await new TranscriptRemoteDataSource(h).generateFromFile({ file: new Blob(['x'], { type: 'audio/mpeg' }), fileName: 'output.mp3', translate: true });
+    expect(url).toBe('/admin/audio/transcripts');
+    expect((body as unknown as FormData).get('translate')).toBe('true');
+    expect(((body as unknown as FormData).get('file') as File).name).toBe('output.mp3');
+    expect(t.cues.length).toBe(1);
+  });
+});

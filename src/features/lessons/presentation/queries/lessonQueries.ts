@@ -49,6 +49,13 @@ export function useGenerateTranscriptMutation() {
   return useMutation({ mutationFn: (req: TranscriptRequest) => generateTranscript.execute(req) });
 }
 
+export function useGenerateFileTranscriptMutation() {
+  const { generateTranscript } = useLessonModule();
+  return useMutation({
+    mutationFn: (req: Parameters<typeof generateTranscript.executeFile>[0]) => generateTranscript.executeFile(req),
+  });
+}
+
 export const useCanGenerateTranscript = () => useLessonModule().canGenerateTranscript;
 
 /** Xóa: bỏ bài khỏi danh sách ngay, rồi tải lại danh sách. */

@@ -57,6 +57,8 @@ Lỗi {code, message}: 400 dữ liệu sai · 403 không có quyền · 404 khô
 Máy chủ xử lý tối đa 165 giây; CMS chờ 180 giây. CMS hiện nguyên `message` của máy chủ (trừ 403).
 ```
 
+**Tạo transcript từ tệp** (bài dùng nguồn *Tải tệp lên*): chọn tệp M4A, MP3 hoặc MP4 có âm thanh (≤ 24 MB, ≤ 5 phút) rồi bấm *Tạo transcript* ngay dưới ô chọn tệp. CMS gửi `POST /admin/audio/transcripts` (multipart: `file`, `translate=true`); kết quả cùng định dạng với transcript YouTube, mốc tính từ đầu tệp nên đưa thẳng vào danh sách câu. Vì CMS chưa upload tệp, tệp chỉ còn trong lúc trang mở: mở lại bài thì phải chọn lại tệp mới tạo được transcript. WAV/AAC tải lên được nhưng không tạo transcript được.
+
 Ở chế độ dữ liệu cục bộ nút bị tắt và có lời nhắc dán bản chép lời thay. API lưu thêm `video_source` và `youtube: {url, video_id, title, video_duration, clip_start, clip_end}`.
 
 Đường dẫn: `/login`, `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
