@@ -62,6 +62,17 @@ export function VideoSection({ vm }: { vm: LessonEditorViewModel }) {
               meta={vm.videoMeta}
               onFile={vm.onVideoFile}
             />
+            {vm.filePlayback.url ? (
+              vm.filePlayback.isVideo ? (
+                <video ref={vm.filePlayback.mediaRef} className="file-player video" src={vm.filePlayback.url} controls preload="metadata" />
+              ) : (
+                <audio ref={vm.filePlayback.mediaRef} className="file-player" src={vm.filePlayback.url} controls preload="metadata" />
+              )
+            ) : (
+              vm.preview.video && (
+                <p className="note" style={{ margin: 0 }}>Chọn lại tệp <b>{vm.preview.video}</b> để nghe thử, lấy mốc và tạo transcript (CMS chưa lưu tệp lên máy chủ).</p>
+              )
+            )}
             {(vm.preview.video || vm.transcript.result) && <TranscriptBar vm={vm} />}
             <Field label="Thời lượng" htmlFor="l-dur" hint="Tự điền khi chọn tệp.">
               <input id="l-dur" className={clsx('input tnum')} placeholder="01:05" style={{ maxWidth: 140 }} {...register('duration')} />

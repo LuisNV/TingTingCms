@@ -187,3 +187,5 @@
 }
 .nw-mean{color:var(--fg);font-weight:400}
 .tr-text .warn-text{color:var(--warn)}
+.file-player{width:100%;display:block}
+.file-player.video{max-height:360px;border-radius:16px;background:#111113}

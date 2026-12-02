@@ -100,7 +100,7 @@ function CueImport({
   const words = vm.newWords.ready && chosenCues.length ? vm.newWords.analyze(chosenCues, suggestions) : null;
   const outCount = parsed.rows.filter((r) => !r.inRange).length;
   const inCount = parsed.rows.length - outCount;
-  const canPlay = vm.isYouTube && vm.yt.playerReady;
+  const canPlay = vm.playback.available && vm.playback.playerReady;
   const segLabel = vm.isYouTube && vm.preview.youtube?.start != null
     ? `${toClock(segStart)}–${segEnd != null ? toClock(segEnd) : '…'}`
     : null;
@@ -201,7 +201,7 @@ function CueImport({
                       onClick={(e) => {
                         e.preventDefault();
                         const next = parsed.rows[r.index + 1]?.cue.start;
-                        vm.yt.playAt(r.cue.start, r.cue.end ?? (next != null ? next - 0.4 : null));
+                        vm.playback.playAt(r.cue.start, r.cue.end ?? (next != null ? next - 0.4 : null));
                       }}
                     >
                       <Icon name="spk" width={14} height={14} />

@@ -16,6 +16,7 @@ import { nextBlankSentence, timingSummary, validateTimings } from '../../domain/
 import { needsReview, TRANSCRIPT_SOURCE_LABEL, type GeneratedTranscript } from '../../domain/entities/Transcript';
 import { useCanGenerateTranscript, useGenerateFileTranscriptMutation, useGenerateTranscriptMutation, useSaveLessonMutation } from '../queries/lessonQueries';
 import { checkTranscribableFile } from '../../domain/services/fileTranscript';
+import { useFilePlaybackViewModel } from './useFilePlaybackViewModel';
 import { useNewWordsViewModel } from './useNewWordsViewModel';
 import { useYouTubeClipViewModel } from './useYouTubeClipViewModel';
 
@@ -28,6 +29,19 @@ export type { Cue };
  * ViewModel trang soạn bài nghe: form, danh sách câu, kiểm tra thời điểm,
  * nhập/xuất JSON, đọc thời lượng video và lưu qua use case.
  */
+/** Phần chung của trình phát YouTube và trình phát tệp mà danh sách câu cần. */
+function toPlayback(p: {
+  playerReady: boolean;
+  playingIndex: number | null;
+  playSentence: (i: number) => void;
+  playAt: (start: number, end: number | null) => void;
+  markSentenceEnd: (i: number) => void;
+  addSentenceAtNow: () => void;
+}) {
+  const { playerReady, playingIndex, playSentence, playAt, markSentenceEnd, addSentenceAtNow } = p;
+  return { playerReady, playingIndex, playSentence, playAt, markSentenceEnd, addSentenceAtNow };
+}
+
 export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const form = useForm<LessonForm>({ defaultValues: initial });
   const { control, getValues, setValue, setError, clearErrors, setFocus } = form;
@@ -58,6 +72,11 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const [uploadFile, setUploadFile] = useState<{ file: File; durationSec: number | null } | null>(null);
   /** Kết quả gắn với nguồn: "yt:<videoId>" hoặc "file:<tên>:<cỡ>:<sửa lúc>" */
   const [generated, setGenerated] = useState<{ key: string; transcript: GeneratedTranscript } | null>(null);
+  const filePlayback = useFilePlaybackViewModel(form, sentences, isYouTube ? null : (uploadFile?.file ?? null));
+  /** Nghe thử, lấy mốc: trình phát YouTube hoặc tệp đang chọn. available = false khi chưa có gì để phát. */
+  const playback = isYouTube
+    ? { ...toPlayback(yt), available: true, ytTime: yt.ytTime }
+    : { ...toPlayback(filePlayback), available: !!filePlayback.url, ytTime: null };
   const [genError, setGenError] = useState<{ code: string; message: string } | null>(null);
   const [panelKey, setPanelKey] = useState(0);
   const [importTab, setImportTab] = useState<ImportTab | null>(null);
@@ -226,6 +245,8 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     preview,
     isYouTube,
     yt,
+    filePlayback,
+    playback,
     newWords,
     transcript: {
       canGenerate,
