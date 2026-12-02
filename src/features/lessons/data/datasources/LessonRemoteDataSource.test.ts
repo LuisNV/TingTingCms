@@ -69,6 +69,25 @@ describe('LessonRemoteDataSource (Workhub)', () => {
     expect(calls[0]).toMatchObject({ method: 'PUT', url: '/admin/lessons/srv-1', body: { revision: 1, status: 'live' } });
   });
 
+  it('gửi byte tệp và JSON bài nghe trong multipart khi tạo và thay tệp', async () => {
+    const { http, calls } = fakeHttp();
+    const ds = new LessonRemoteDataSource(http);
+    const file = new File(['audio'], 'lesson.m4a', { type: 'audio/mp4' });
+    const dto = lessonMapper.toDto({ ...draft(), source: 'file', video: file.name });
+    await ds.upsert(dto, file);
+    await ds.upsert({ ...dto, id: 'srv-1', revision: 2 }, file);
+
+    for (const call of calls) {
+      const form = call.body as FormData;
+      expect(form.get('file')).toBe(file);
+      const part = form.get('lesson') as Blob;
+      expect(part.type).toBe('application/json');
+      const content = JSON.parse(await part.text());
+      expect(content).toMatchObject({ video_source: 'file', youtube: null });
+      expect(content.revision).toBe(call.method === 'PUT' ? 2 : undefined);
+    }
+  });
+
   it('chi tiết không có → null', async () => {
     const { http } = fakeHttp();
     expect(await new LessonRemoteDataSource(http).get('missing')).toBeNull();

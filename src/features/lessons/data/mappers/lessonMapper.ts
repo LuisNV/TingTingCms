@@ -20,6 +20,7 @@ export const lessonMapper = {
       hsk: isHskLevel(d.hsk_level) ? d.hsk_level : 1,
       gradient: Math.min(Math.max(d.cover_gradient, 0), COVER_GRADIENTS.length - 1),
       duration: d.duration,
+      fileDurationSec: d.media_duration_seconds,
       listens: d.listen_count,
       status: d.status,
       video: d.video_url,
@@ -50,11 +51,12 @@ export const lessonMapper = {
       hsk_level: l.hsk,
       cover_gradient: l.gradient,
       duration: l.duration,
+      media_duration_seconds: l.fileDurationSec,
       listen_count: l.listens,
       status: l.status,
-      video_url: l.video,
+      video_url: l.source === 'youtube' ? '' : l.video,
       video_source: l.source,
-      youtube: l.youtube.videoId
+      youtube: l.source === 'youtube' && l.youtube.videoId
         ? {
             url: l.youtube.url,
             video_id: l.youtube.videoId,

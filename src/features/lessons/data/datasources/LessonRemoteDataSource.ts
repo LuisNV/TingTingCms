@@ -65,13 +65,20 @@ export class LessonRemoteDataSource implements LessonDataSource {
     }
   }
 
-  async upsert(dto: LessonDto) {
+  async upsert(dto: LessonDto, file?: File) {
     // Server tự tính id (khi tạo), thời lượng, lượt nghe và số câu.
-    const { id, revision, duration: _d, listen_count: _l, sentence_count: _c, ...content } = dto;
-    void _d; void _l; void _c;
+    const { id, revision, duration: _d, listen_count: _l, sentence_count: _c, media_duration_seconds: _m, ...content } = dto;
+    void _d; void _l; void _c; void _m;
+    const request = revision === undefined ? content : { ...content, revision };
+    const body = file ? new FormData() : request;
+    if (file && body instanceof FormData) {
+      body.append('lesson', new Blob([JSON.stringify(request)], { type: 'application/json' }));
+      body.append('file', file);
+    }
+    const options = file ? { timeout: 180_000 } : undefined;
     const { data } = revision === undefined
-      ? await this.http.post(path, content)
-      : await this.http.put(`${path}/${encodeURIComponent(id)}`, { ...content, revision });
+      ? await this.http.post(path, body, options)
+      : await this.http.put(`${path}/${encodeURIComponent(id)}`, body, options);
     return apiResponse(lessonSchema).parse(data).data;
   }
 

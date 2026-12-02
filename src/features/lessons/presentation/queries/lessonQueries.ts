@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { env } from '@/shared/config/env';
+import { httpClient } from '@/shared/data/httpClient';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
 import type { Lesson } from '../../domain/entities/Lesson';
 import type { TranscriptRequest } from '../../domain/repositories/TranscriptRepository';
@@ -31,11 +33,26 @@ export function useLessonSourceQuery(id: string | undefined, newHsk: HskLevel) {
   });
 }
 
+export function useStoredLessonMedia(lesson: Lesson, enabled: boolean) {
+  return useQuery({
+    queryKey: [...lessonKeys.detail(lesson.id), 'media', lesson.revision],
+    enabled: enabled && env.useRemoteApi && lesson.video === `/api/v1/lessons/${lesson.id}/media`,
+    queryFn: async ({ signal }) => {
+      const { data } = await httpClient.get<Blob>(`/admin/lessons/${encodeURIComponent(lesson.id)}/media`,
+        { responseType: 'blob', timeout: 180_000, signal });
+      return new File([data], 'lesson-media', { type: data.type });
+    },
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useSaveLessonMutation() {
   const { saveLesson } = useLessonModule();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ lesson, status }: { lesson: Lesson; status: PublishStatus }) => saveLesson.execute(lesson, status),
+    mutationFn: ({ lesson, status, file }: { lesson: Lesson; status: PublishStatus; file?: File }) =>
+      saveLesson.execute(lesson, status, file),
     onSuccess: (res) => {
       if (!res.ok) return;
       qc.invalidateQueries({ queryKey: lessonKeys.list() });

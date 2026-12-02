@@ -52,5 +52,5 @@ export function validateLesson(l: Lesson, status: PublishStatus): { errors: Fiel
 
 /** Thời lượng bài người học nghe: độ dài đoạn (YouTube) hoặc thời lượng tệp. */
 export function lessonDurationSec(l: Lesson): number | null {
-  return l.source === 'youtube' ? clipLength(l.youtube) : toSeconds(l.duration);
+  return l.source === 'youtube' ? clipLength(l.youtube) : (l.fileDurationSec ?? toSeconds(l.duration));
 }

@@ -57,7 +57,7 @@ export function VideoSection({ vm }: { vm: LessonEditorViewModel }) {
             <UploadBox
               icon={vm.preview.video && isAudioFile({ name: vm.preview.video }) ? 'spk' : 'up'}
               accept={UPLOAD_ACCEPT}
-              fileName={vm.preview.video}
+              fileName={vm.preview.video.startsWith('/api/v1/lessons/') ? 'Tệp đã lưu' : vm.preview.video}
               placeholder="Chọn video hoặc tệp âm thanh"
               meta={vm.videoMeta}
               onFile={vm.onVideoFile}
@@ -70,7 +70,9 @@ export function VideoSection({ vm }: { vm: LessonEditorViewModel }) {
               )
             ) : (
               vm.preview.video && (
-                <p className="note" style={{ margin: 0 }}>Chọn lại tệp <b>{vm.preview.video}</b> để nghe thử, lấy mốc và tạo transcript (CMS chưa lưu tệp lên máy chủ).</p>
+                <p className="note" style={{ margin: 0 }}>{vm.storedMediaLoading ? 'Đang tải tệp…'
+                  : vm.storedMediaError ? 'Không tải được tệp đã lưu.'
+                    : 'Chọn lại tệp để nghe thử hoặc tạo transcript.'}</p>
               )
             )}
             {(vm.preview.video || vm.transcript.result) && <TranscriptBar vm={vm} />}

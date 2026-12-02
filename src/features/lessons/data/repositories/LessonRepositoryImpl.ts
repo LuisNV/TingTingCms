@@ -15,8 +15,8 @@ export class LessonRepositoryImpl implements LessonRepository {
     return d ? lessonMapper.toDomain(d) : null;
   }
 
-  async save(lesson: Lesson): Promise<Lesson> {
-    return lessonMapper.toDomain(await this.ds.upsert(lessonMapper.toDto(lesson)));
+  async save(lesson: Lesson, file?: File): Promise<Lesson> {
+    return lessonMapper.toDomain(await this.ds.upsert(lessonMapper.toDto(lesson), file));
   }
 
   delete(id: string, revision: number | undefined) {
