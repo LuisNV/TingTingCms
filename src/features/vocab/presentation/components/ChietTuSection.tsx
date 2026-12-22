@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useFieldArray, type Control, type UseFormRegister } from 'react-hook-form';
 import { Icon, Section } from '@/shared/ui';
 import { emptyPart } from '../../domain/entities/Vocab';
@@ -34,11 +34,11 @@ function CharBreakdown({ index, char, control, register }: { index: number; char
   );
 }
 
-export function ChietTuSection({ vm }: { vm: Pick<VocabEditorViewModel, 'form' | 'chars'> }) {
+export function ChietTuSection({ vm, extra }: { vm: Pick<VocabEditorViewModel, 'form' | 'chars'>; extra?: ReactNode }) {
   const { control, register } = vm.form;
   const fields = vm.chars.fields;
   return (
-    <Section title="Chiết tự" optional>
+    <Section title="Chiết tự" optional extra={extra}>
       <div className="card flush">
         {fields.length ? (
           fields.map((f, i) => <CharBreakdown key={f.id} index={i} char={f.char} control={control} register={register} />)

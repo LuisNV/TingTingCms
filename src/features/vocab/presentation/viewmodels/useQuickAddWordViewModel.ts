@@ -6,6 +6,7 @@ import type { HskLevel } from '@/shared/domain/types';
 import { PARTS_OF_SPEECH, type CharInfo, type Example, type PartOfSpeech, type Vocab } from '../../domain/entities/Vocab';
 import { syncCharsWithWord } from '../../domain/services/charSync';
 import { useQuickAddVocabMutation } from '../queries/vocabQueries';
+import { useAiFillViewModel } from './useAiFillViewModel';
 
 /** Dữ liệu điền sẵn khi thêm nhanh một từ (ví dụ từ transcript bài nghe). */
 export interface QuickAddSeed {
@@ -54,10 +55,36 @@ export function useQuickAddWordViewModel(seed: QuickAddSeed, onDone: (o: QuickAd
   const charsArray = useFieldArray({ control: form.control, name: 'chars' });
   const values = useWatch({ control: form.control }) as Vocab;
   const save = useQuickAddVocabMutation();
+  const [hanVietWord, setHanVietWord] = useState(seed.hanViet ?? '');
+  const [hskNote, setHskNote] = useState(seed.hskNote);
+  /** Câu ví dụ do nút "Điền bằng AI" tạo (thay mỗi lần tạo lại). */
+  const [aiExamples, setAiExamples] = useState<Example[]>([]);
   /** Danh sách câu ví dụ có thể chọn: câu trong bài (chọn sẵn) + gợi ý của AI. */
-  const exampleOptions = [...(seed.example ? [seed.example] : []), ...(seed.extraExamples ?? [])];
-  const [picked, setPicked] = useState<Set<number>>(() => new Set(seed.example ? [0] : []));
+  const exampleOptions = [
+    ...(seed.example ? [seed.example] : []),
+    ...(seed.extraExamples ?? []),
+    ...aiExamples.filter((x) => x.zh !== seed.example?.zh).map((x) => ({ ...x, note: 'Ví dụ do AI gợi ý', ai: true })),
+  ];
+  // Chọn theo nội dung câu: danh sách đổi khi AI tạo câu mới.
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(seed.example ? [seed.example.zh] : []));
   const [error, setError] = useState<string | null>(null);
+
+  const ai = useAiFillViewModel({
+    form,
+    hz: seed.hz,
+    context: seed.example ? { zh: seed.example.zh, vi: seed.example.vi || undefined } : undefined,
+    hanViet: hanVietWord,
+    setHanViet: setHanVietWord,
+    setHskNote,
+    setAiExamples: (xs) => {
+      setPicked((p) => {
+        const n = new Set([...p].filter((zh) => !aiExamples.some((x) => x.zh === zh)));
+        xs.forEach((x) => n.add(x.zh));
+        return n;
+      });
+      setAiExamples(xs);
+    },
+  });
 
   const hanViet = (values.chars ?? []).filter((c) => c.hv).map((c) => ({ char: c.char, hv: c.hv, mean: c.mean }));
 
@@ -68,7 +95,7 @@ export function useQuickAddWordViewModel(seed: QuickAddSeed, onDone: (o: QuickAd
     try {
       res = await save.mutateAsync({
         hz: v.hz, py: v.py, vi: v.vi, pos: v.pos, hsk: v.hsk, chars: v.chars,
-        examples: exampleOptions.filter((_, i) => picked.has(i)),
+        examples: exampleOptions.filter((x) => picked.has(x.zh)).map(({ zh, py, vi, note }) => ({ zh, py, vi, note })),
       });
     } catch (e) {
       setError(apiErrorMessage(e, `Không lưu được từ “${seed.hz}”. Kiểm tra kết nối rồi thử lại.`));
@@ -95,9 +122,12 @@ export function useQuickAddWordViewModel(seed: QuickAddSeed, onDone: (o: QuickAd
     values,
     seed,
     hanViet,
+    hanVietWord,
+    hskNote,
+    ai,
     exampleOptions,
-    isPicked: (i: number) => picked.has(i),
-    togglePick: (i: number) => setPicked((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; }),
+    isPicked: (zh: string) => picked.has(zh),
+    togglePick: (zh: string) => setPicked((s) => { const n = new Set(s); if (n.has(zh)) n.delete(zh); else n.add(zh); return n; }),
     error,
     isSaving: save.isPending,
     setHsk: (h: HskLevel) => form.setValue('hsk', h),

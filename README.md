@@ -59,6 +59,20 @@ Máy chủ xử lý tối đa 165 giây; CMS chờ 180 giây. CMS hiện nguyên
 
 **Tạo transcript từ tệp** (bài dùng nguồn *Tải tệp lên*): chọn tệp M4A, MP3 hoặc MP4 có âm thanh (≤ 24 MB, ≤ 5 phút) rồi bấm *Tạo transcript* ngay dưới ô chọn tệp. CMS gửi `POST /admin/audio/transcripts` (multipart: `file`, `translate=true`); kết quả cùng định dạng với transcript YouTube, mốc tính từ đầu tệp nên đưa thẳng vào danh sách câu. Vì CMS chưa upload tệp, tệp chỉ còn trong lúc trang mở: mở lại bài thì phải chọn lại tệp mới tạo được transcript. WAV/AAC tải lên được nhưng không tạo transcript được.
 
+**Điền bằng AI** (hộp *Thêm từ vào kho*, chỉ khi có `VITE_API_URL`): CMS gửi `POST /admin/vocab/ai-suggest` với body `{hanzi, context: {zh, vi}}`, trong đó ngữ cảnh là câu trong bài nghe. Response cùng định dạng `vocabulary[]` của transcript.
+
+CMS điền các mục nghĩa, từ loại, Hán Việt, HSK, chiết tự và câu ví dụ:
+- Pinyin chỉ được điền khi đang trống.
+- Ô AI điền có nhãn **AI**. Khi người dùng sửa ô đó, nhãn đổi thành **Đã sửa**.
+- *Tạo lại* không ghi đè ô đã sửa; có nút *Dùng bản AI* nếu muốn ghi đè.
+- *Tạo lại phần này* (chiết tự) và *Tạo câu khác* (ví dụ) chỉ tạo lại phần đó.
+- HSK 7–9 hoặc từ ngoài HSK không đổi cấp, chỉ hiện ghi chú.
+
+Lỗi:
+- 429: hết lượt AI.
+- 503: AI không dùng được; vẫn nhập tay được.
+- 403: ẩn dải AI.
+
 Ở chế độ dữ liệu cục bộ nút bị tắt và có lời nhắc dán bản chép lời thay. API lưu thêm `video_source` và `youtube: {url, video_id, title, video_duration, clip_start, clip_end}`.
 
 Đường dẫn: `/login`, `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
