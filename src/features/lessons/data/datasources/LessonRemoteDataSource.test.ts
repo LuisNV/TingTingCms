@@ -19,12 +19,12 @@ function fakeHttp() {
     get: async (url: string, cfg?: { params?: unknown }) => {
       calls.push({ method: 'GET', url, params: cfg?.params });
       if (url === '/admin/lessons') {
-        return ok({ items: [{ id: 'srv-1', title: 'Hỏi giá ở chợ', cover_text: '问价格', topic: 'Mua sắm', hsk_level: 1, cover_gradient: 0, duration: '01:15', listen_count: '0', status: 'live', video_source: 'youtube', sentence_count: 1 }], page: 0, size: 100, totalItems: 1, totalPages: 1 });
+        return ok({ items: [{ id: 'srv-1', revision: 2, title: 'Hỏi giá ở chợ', cover_text: '问价格', topic: 'Mua sắm', hsk_level: 1, cover_gradient: 0, duration: '01:15', listen_count: '0', status: 'live', video_source: 'youtube', sentence_count: 1 }], page: 0, size: 100, totalItems: 1, totalPages: 1 });
       }
       if (url === '/admin/lessons/missing') throw Object.assign(new Error('404'), { isAxiosError: true, response: { status: 404 } });
       return ok(full);
     },
-    post: async (url: string, body: unknown) => { calls.push({ method: 'POST', url, body }); return ok(url.endsWith('/restore') ? { ...full, revision: 3 } : full); },
+    post: async (url: string, body: unknown, cfg?: { params?: unknown }) => { calls.push({ method: 'POST', url, body, params: cfg?.params }); return ok(url.endsWith('/restore') ? { ...full, revision: 3 } : full); },
     put: async (url: string, body: unknown) => { calls.push({ method: 'PUT', url, body }); return ok({ ...full, revision: 2, status: 'live' }); },
     delete: async (url: string, cfg?: { params?: unknown }) => {
       calls.push({ method: 'DELETE', url, params: cfg?.params });
@@ -47,7 +47,7 @@ describe('LessonRemoteDataSource (Workhub)', () => {
     const { http, calls } = fakeHttp();
     const [l] = (await new LessonRemoteDataSource(http).list()).map(lessonMapper.toDomain);
     expect(calls[0]).toMatchObject({ url: '/admin/lessons', params: { page: 0, size: 100 } });
-    expect(l).toMatchObject({ id: 'srv-1', sentenceCount: 1, status: 'live', source: 'youtube' });
+    expect(l).toMatchObject({ id: 'srv-1', revision: 2, sentenceCount: 1, status: 'live', source: 'youtube' });
   });
 
   it('bài mới: POST không gửi id, thời lượng, lượt nghe; nhận id và revision từ server', async () => {
@@ -69,6 +69,25 @@ describe('LessonRemoteDataSource (Workhub)', () => {
     expect(calls[0]).toMatchObject({ method: 'PUT', url: '/admin/lessons/srv-1', body: { revision: 1, status: 'live' } });
   });
 
+  it('gửi byte tệp và JSON bài nghe trong multipart khi tạo và thay tệp', async () => {
+    const { http, calls } = fakeHttp();
+    const ds = new LessonRemoteDataSource(http);
+    const file = new File(['audio'], 'lesson.m4a', { type: 'audio/mp4' });
+    const dto = lessonMapper.toDto({ ...draft(), source: 'file', video: file.name });
+    await ds.upsert(dto, file);
+    await ds.upsert({ ...dto, id: 'srv-1', revision: 2 }, file);
+
+    for (const call of calls) {
+      const form = call.body as FormData;
+      expect(form.get('file')).toBe(file);
+      const part = form.get('lesson') as Blob;
+      expect(part.type).toBe('application/json');
+      const content = JSON.parse(await part.text());
+      expect(content).toMatchObject({ video_source: 'file', youtube: null });
+      expect(content.revision).toBe(call.method === 'PUT' ? 2 : undefined);
+    }
+  });
+
   it('chi tiết không có → null', async () => {
     const { http } = fakeHttp();
     expect(await new LessonRemoteDataSource(http).get('missing')).toBeNull();
@@ -80,8 +99,8 @@ describe('LessonRemoteDataSource (Workhub)', () => {
     await ds.remove('srv-1', 2);
     expect(calls[0]).toMatchObject({ method: 'DELETE', url: '/admin/lessons/srv-1', params: { revision: 2 } });
     await expect(ds.remove('stale', 1)).rejects.toMatchObject({ code: 'conflict' });
-    const back = await ds.restore('srv-1');
-    expect(calls.at(-1)).toMatchObject({ method: 'POST', url: '/admin/lessons/srv-1/restore' });
+    const back = await ds.restore('srv-1', 3);
+    expect(calls.at(-1)).toMatchObject({ method: 'POST', url: '/admin/lessons/srv-1/restore', params: { revision: 3 } });
     expect(back.revision).toBe(3);
   });
 });

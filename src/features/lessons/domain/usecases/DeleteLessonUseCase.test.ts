@@ -31,6 +31,6 @@ describe('DeleteLessonUseCase', () => {
     expect(!n.ok && n.message).toContain('Kiểm tra kết nối');
   });
   it('bài đã không còn (404) coi như xóa xong', async () => {
-    expect((await run(new LessonDeleteError('not_found'))).ok).toBe(true);
+    expect(await run(new LessonDeleteError('not_found'))).toEqual({ ok: true, canUndo: false });
   });
 });

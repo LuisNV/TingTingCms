@@ -19,6 +19,7 @@ export const LessonDtoSchema = z.object({
   hsk_level: z.number().int(),
   cover_gradient: z.number().int().default(0),
   duration: z.string().default(''),
+  media_duration_seconds: z.number().nullable().optional(),
   listen_count: z.string().default('0'),
   status: z.enum(['live', 'draft']),
   video_url: z.string().default(''),

@@ -6,7 +6,7 @@ import { validateLesson } from '../services/lessonValidation';
 export class SaveLessonUseCase {
   constructor(private readonly repo: LessonRepository) {}
 
-  async execute(input: Lesson, status: PublishStatus): Promise<SaveResult<Lesson>> {
+  async execute(input: Lesson, status: PublishStatus, file?: File): Promise<SaveResult<Lesson>> {
     const { errors, missing } = validateLesson(input, status);
     if (missing.length) return { ok: false, errors, missing };
     const clean: Lesson = {
@@ -18,6 +18,6 @@ export class SaveLessonUseCase {
       youtube: { ...input.youtube, url: input.youtube.url.trim() },
       sentences: input.sentences.filter((s) => s.zh.trim()),
     };
-    return { ok: true, value: await this.repo.save(clean) };
+    return { ok: true, value: await this.repo.save(clean, file) };
   }
 }

@@ -48,16 +48,16 @@ export function DeleteLessonDialog({ vm }: { vm: DeleteLessonViewModel }) {
           <span className="logout-ic"><TrashIcon size={26} /></span>
           <div className="logout-text">
             <h2 id="del-title">{live ? `Xóa bài “${l.title}”?` : `Xóa bản nháp “${l.title}”?`}</h2>
-            <p>{live ? 'Bài đang hiển thị trên app.' : `Bản nháp chưa đăng lên app. Bài và ${count} câu sẽ bị xóa.`}</p>
+            <p>{live ? 'Bài đang hiển thị trên app.' : `Bản nháp và ${count} câu sẽ biến mất khỏi danh sách. Bạn có thể hoàn tác trong 10 giây.`}</p>
           </div>
           {live && (
             <>
               <div className="del-warn">
-                <b>{l.listens} lượt nghe · {count} câu.</b> Người học sẽ không mở được bài này nữa, kể cả người đang nghe dở.
+                <b>{l.listens} lượt nghe · {count} câu.</b> Sau khi xóa, người học không thể mở bài này.
               </div>
               <label className="del-check">
                 <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
-                Tôi hiểu bài sẽ bị gỡ khỏi app và xóa cả {count} câu.
+                Tôi hiểu bài và {count} câu sẽ bị ẩn khỏi app.
               </label>
             </>
           )}

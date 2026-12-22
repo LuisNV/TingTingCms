@@ -2,7 +2,7 @@ import type { Lesson } from '../entities/Lesson';
 import { LessonDeleteError } from '../entities/LessonDeleteError';
 import type { LessonRepository } from '../repositories/LessonRepository';
 
-export type DeleteResult = { ok: true } | { ok: false; message: string };
+export type DeleteResult = { ok: true; canUndo: boolean } | { ok: false; message: string };
 
 const message = (e: unknown): string => {
   if (e instanceof LessonDeleteError) {
@@ -19,10 +19,10 @@ export class DeleteLessonUseCase {
   async execute(l: Pick<Lesson, 'id' | 'revision'>): Promise<DeleteResult> {
     try {
       await this.repo.delete(l.id, l.revision);
-      return { ok: true };
+      return { ok: true, canUndo: true };
     } catch (e) {
       // Bài đã không còn: coi như xóa xong.
-      if (e instanceof LessonDeleteError && e.code === 'not_found') return { ok: true };
+      if (e instanceof LessonDeleteError && e.code === 'not_found') return { ok: true, canUndo: false };
       return { ok: false, message: message(e) };
     }
   }
@@ -30,8 +30,8 @@ export class DeleteLessonUseCase {
 
 export class RestoreLessonUseCase {
   constructor(private readonly repo: LessonRepository) {}
-  execute(id: string) {
-    return this.repo.restore(id);
+  execute(id: string, revision?: number) {
+    return this.repo.restore(id, revision);
   }
 }
 

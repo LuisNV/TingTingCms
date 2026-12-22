@@ -26,7 +26,7 @@ export const MAX_COVER_LENGTH = 8;
 export const MAX_VIDEO_SECONDS = 180;
 
 /** Tệp được nhận khi tải lên: video hoặc âm thanh. */
-export const UPLOAD_ACCEPT = 'video/*,audio/*,.mp3,.m4a,.aac,.wav';
+export const UPLOAD_ACCEPT = 'video/mp4,audio/mpeg,audio/mp4,.mp3,.m4a,.mp4';
 
 /** Một câu trong video, thời gian tính bằng giây. */
 export interface Sentence {
@@ -71,6 +71,7 @@ export interface Lesson {
   gradient: number;
   /** "mm:ss" */
   duration: string;
+  fileDurationSec?: number | null;
   listens: string;
   status: PublishStatus;
   /** Tên tệp video (nguồn "file") */

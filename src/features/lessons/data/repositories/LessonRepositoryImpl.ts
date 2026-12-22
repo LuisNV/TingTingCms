@@ -15,15 +15,15 @@ export class LessonRepositoryImpl implements LessonRepository {
     return d ? lessonMapper.toDomain(d) : null;
   }
 
-  async save(lesson: Lesson): Promise<Lesson> {
-    return lessonMapper.toDomain(await this.ds.upsert(lessonMapper.toDto(lesson)));
+  async save(lesson: Lesson, file?: File): Promise<Lesson> {
+    return lessonMapper.toDomain(await this.ds.upsert(lessonMapper.toDto(lesson), file));
   }
 
   delete(id: string, revision: number | undefined) {
     return this.ds.remove(id, revision);
   }
 
-  async restore(id: string): Promise<Lesson> {
-    return lessonMapper.toDomain(await this.ds.restore(id));
+  async restore(id: string, revision?: number): Promise<Lesson> {
+    return lessonMapper.toDomain(await this.ds.restore(id, revision));
   }
 }

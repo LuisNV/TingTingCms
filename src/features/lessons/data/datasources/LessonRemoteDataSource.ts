@@ -8,7 +8,7 @@ import type { LessonDataSource } from './LessonDataSource';
 /**
  * Workhub: GET /admin/lessons (phân trang), GET /admin/lessons/:id,
  * POST /admin/lessons (tạo, server cấp id + revision 1), PUT /admin/lessons/:id (kèm revision, 409 khi cũ).
- * Xóa (chưa có trong đặc tả Workhub, đề xuất): DELETE /admin/lessons/:id?revision=N (xóa mềm),
+ * Xóa mềm: DELETE /admin/lessons/:id?revision=N (xóa mềm),
  * POST /admin/lessons/:id/restore (hoàn tác) → trả lại bài đầy đủ.
  */
 const path = '/admin/lessons';
@@ -17,6 +17,7 @@ const lessonSchema = LessonDtoSchema.extend({ revision: z.number().int().nonnega
 /** Danh sách chỉ trả tóm tắt, không có câu và thông tin YouTube. */
 const summarySchema = z.object({
   id: z.string(),
+  revision: z.number().int().positive().optional(),
   title: z.string(),
   cover_text: z.string().default(''),
   topic: z.string(),
@@ -65,13 +66,20 @@ export class LessonRemoteDataSource implements LessonDataSource {
     }
   }
 
-  async upsert(dto: LessonDto) {
+  async upsert(dto: LessonDto, file?: File) {
     // Server tự tính id (khi tạo), thời lượng, lượt nghe và số câu.
-    const { id, revision, duration: _d, listen_count: _l, sentence_count: _c, ...content } = dto;
-    void _d; void _l; void _c;
+    const { id, revision, duration: _d, listen_count: _l, sentence_count: _c, media_duration_seconds: _m, ...content } = dto;
+    void _d; void _l; void _c; void _m;
+    const request = revision === undefined ? content : { ...content, revision };
+    const body = file ? new FormData() : request;
+    if (file && body instanceof FormData) {
+      body.append('lesson', new Blob([JSON.stringify(request)], { type: 'application/json' }));
+      body.append('file', file);
+    }
+    const options = file ? { timeout: 180_000 } : undefined;
     const { data } = revision === undefined
-      ? await this.http.post(path, content)
-      : await this.http.put(`${path}/${encodeURIComponent(id)}`, { ...content, revision });
+      ? await this.http.post(path, body, options)
+      : await this.http.put(`${path}/${encodeURIComponent(id)}`, body, options);
     return apiResponse(lessonSchema).parse(data).data;
   }
 
@@ -89,8 +97,8 @@ export class LessonRemoteDataSource implements LessonDataSource {
     }
   }
 
-  async restore(id: string) {
-    const { data } = await this.http.post(`${path}/${encodeURIComponent(id)}/restore`);
+  async restore(id: string, revision?: number) {
+    const { data } = await this.http.post(`${path}/${encodeURIComponent(id)}/restore`, null, { params: { revision } });
     return apiResponse(lessonSchema).parse(data).data;
   }
 }

@@ -32,9 +32,13 @@ export function useDeleteLessonViewModel(onDeleted?: (l: DeleteTarget) => void) 
     const l = target;
     setTarget(null);
     onDeleted?.(l);
+    if (!res.canUndo) {
+      toast('Bài nghe đã được xóa.');
+      return;
+    }
     showUndoToast(`Đã xóa “${l.title}”`, async () => {
       try {
-        await restore.mutateAsync(l.id);
+        await restore.mutateAsync({ id: l.id, revision: l.revision === undefined ? undefined : l.revision + 1 });
         toast(`Đã khôi phục “${l.title}”${l.status === 'live' ? ', bài đang hiển thị lại trên app' : ''}`);
       } catch (e) {
         toast(apiErrorMessage(e, 'Không khôi phục được bài. Vui lòng thử lại.'));

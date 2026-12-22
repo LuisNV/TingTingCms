@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch, type Path } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -14,7 +14,7 @@ import { exportSentencesJson } from '../../domain/services/sentenceExport';
 import { importSentences, SentenceImportError } from '../../domain/services/sentenceImport';
 import { nextBlankSentence, timingSummary, validateTimings } from '../../domain/services/sentenceTiming';
 import { needsReview, TRANSCRIPT_SOURCE_LABEL, type GeneratedTranscript } from '../../domain/entities/Transcript';
-import { useCanGenerateTranscript, useGenerateFileTranscriptMutation, useGenerateTranscriptMutation, useSaveLessonMutation } from '../queries/lessonQueries';
+import { useCanGenerateTranscript, useGenerateFileTranscriptMutation, useGenerateTranscriptMutation, useSaveLessonMutation, useStoredLessonMedia } from '../queries/lessonQueries';
 import { checkTranscribableFile } from '../../domain/services/fileTranscript';
 import { useFilePlaybackViewModel } from './useFilePlaybackViewModel';
 import { useNewWordsViewModel } from './useNewWordsViewModel';
@@ -69,10 +69,13 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const genMutation = useGenerateTranscriptMutation();
   const fileGenMutation = useGenerateFileTranscriptMutation();
   /** Tệp đã chọn (CMS chưa upload tệp, nên chỉ có trong lúc trang còn mở) và thời lượng đọc được */
+  const selectedFile = useRef<File | null>(null);
   const [uploadFile, setUploadFile] = useState<{ file: File; durationSec: number | null } | null>(null);
   /** Kết quả gắn với nguồn: "yt:<videoId>" hoặc "file:<tên>:<cỡ>:<sửa lúc>" */
   const [generated, setGenerated] = useState<{ key: string; transcript: GeneratedTranscript } | null>(null);
-  const filePlayback = useFilePlaybackViewModel(form, sentences, isYouTube ? null : (uploadFile?.file ?? null));
+  const storedMedia = useStoredLessonMedia(preview, !isYouTube && !uploadFile);
+  const filePlayback = useFilePlaybackViewModel(form, sentences,
+    isYouTube ? null : (uploadFile?.file ?? storedMedia.data ?? null));
   /** Nghe thử, lấy mốc: trình phát YouTube hoặc tệp đang chọn. available = false khi chưa có gì để phát. */
   const playback = isYouTube
     ? { ...toPlayback(yt), available: true, ytTime: yt.ytTime }
@@ -137,17 +140,22 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const sentenceCount = rows.filter((s) => s.zh?.trim()).length;
 
   async function onVideoFile(f: File) {
+    selectedFile.current = f;
     const mb = `${fileSizeMb(f)} MB${isAudioFile(f) ? ' · âm thanh' : ''}`;
-    setValue('video', f.name);
+    setValue('video', f.name, { shouldDirty: true });
+    setValue('fileDurationSec', null);
+    setValue('duration', '');
     setUploadFile({ file: f, durationSec: null });
     setVideoMeta(`${mb} · đang đọc thời lượng…`);
     const d = await readMediaDuration(f);
+    if (selectedFile.current !== f) return;
     setUploadFile((u) => (u?.file === f ? { file: f, durationSec: d } : u));
     if (d == null) {
       setVideoMeta(`${mb} · không đọc được thời lượng, hãy nhập tay`);
       return;
     }
     const tc = toTimecode(d);
+    setValue('fileDurationSec', d);
     setValue('duration', tc);
     setVideoMeta(`${mb} · ${tc}${d > MAX_VIDEO_SECONDS ? ' · dài hơn 3 phút' : ''}`);
   }
@@ -201,7 +209,8 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     if (status === 'live') setShowTimingMsg(true);
     let res;
     try {
-      res = await save.mutateAsync({ lesson: getValues(), status });
+      const lesson = getValues();
+      res = await save.mutateAsync({ lesson, status, file: lesson.source === 'file' ? uploadFile?.file : undefined });
     } catch (error) {
       setMessage(apiErrorMessage(error, 'Không lưu được bài nghe. Vui lòng thử lại.'));
       setIsError(true);
@@ -246,6 +255,8 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     isYouTube,
     yt,
     filePlayback,
+    storedMediaLoading: storedMedia.isFetching,
+    storedMediaError: storedMedia.isError,
     playback,
     newWords,
     transcript: {
@@ -285,7 +296,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     message,
     isError,
     isSaving: save.isPending,
-    videoMeta: videoMeta ?? (preview.video ? 'Đã tải lên. Chọn tệp khác để thay.' : 'Video MP4, MOV hoặc âm thanh MP3, M4A · tối đa 3 phút'),
+    videoMeta: videoMeta ?? (preview.video ? 'Đã tải lên. Chọn tệp khác để thay.' : 'Video MP4 hoặc âm thanh MP3, M4A · tối đa 3 phút'),
     panel,
     togglePanel: (p: Exclude<BulkPanel, 'none'>) => {
       setImportTab(null);
