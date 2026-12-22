@@ -7,6 +7,7 @@ import { BoldText, ChipGroup, Field, PinyinInput } from '@/shared/ui';
 import { PARTS_OF_SPEECH } from '../../domain/entities/Vocab';
 import { useQuickAddWordViewModel, type QuickAddOutcome, type QuickAddSeed } from '../viewmodels/useQuickAddWordViewModel';
 import { ChietTuSection } from './ChietTuSection';
+import { AiFillBar, AiTag } from './AiFillBar';
 import '../vocab.css';
 
 interface Props {
@@ -49,6 +50,9 @@ function QuickAddForm({ seed, onClose, onDone }: { seed: QuickAddSeed; onClose: 
   const chars = vm.values.chars ?? [];
   const ctChars = chars.filter((c) => (c.parts ?? []).some((p) => p.c) || c.memo);
   const hskOptions = hskPickerOptions.map((o) => (o.value === seed.hsk && seed.hskSuggested ? { ...o, label: `${o.label} · gợi ý` } : o));
+  const ai = vm.ai;
+  const aiCls = (f: Parameters<typeof ai.mark>[0]) => ai.mark(f) === 'ai' && 'ai-filled';
+  const busy = (f: Parameters<typeof ai.mark>[0]) => ai.isLoading && (!ai.loadingField || ai.loadingField === f);
 
   return (
     <form
@@ -71,8 +75,10 @@ function QuickAddForm({ seed, onClose, onDone }: { seed: QuickAddSeed; onClose: 
         </button>
       </div>
 
+      {ai.available && <AiFillBar ai={ai} hz={seed.hz} />}
+
       <div className="grid2">
-        <Field label="Pinyin" htmlFor="qa-py" required error={errors.py?.message} hint={!errors.py && seed.py ? 'Lấy từ pinyin của transcript' : undefined}>
+        <Field label={<>Pinyin<AiTag mark={ai.mark('py')} /></>} htmlFor="qa-py" required error={errors.py?.message} hint={!errors.py && seed.py ? 'Lấy từ pinyin của transcript' : undefined}>
           <Controller
             control={control}
             name="py"
@@ -80,38 +86,50 @@ function QuickAddForm({ seed, onClose, onDone }: { seed: QuickAddSeed; onClose: 
               required: 'Nhập pinyin có dấu thanh.',
               validate: (v) => !/[1-5]/.test(v) || 'Pinyin còn số thanh chưa đổi được.',
             }}
-            render={({ field }) => <PinyinInput id="qa-py" className={clsx('input py', errors.py && 'err')} placeholder="Pinyin có dấu thanh" {...field} />}
+            render={({ field }) => <PinyinInput id="qa-py" className={clsx('input py', errors.py && 'err', aiCls('py'))} placeholder="Pinyin có dấu thanh" {...field} />}
           />
         </Field>
-        <Field label="Nghĩa tiếng Việt" htmlFor="qa-vi" required error={errors.vi?.message}>
-          <input id="qa-vi" className={clsx('input', errors.vi && 'err')} placeholder="Nghĩa của từ" {...register('vi', { validate: (v) => !!v.trim() || 'Nhập nghĩa tiếng Việt.' })} />
-          {!errors.vi && seed.vi && <span className="hint warn-hint">Gợi ý tự động, nên kiểm tra</span>}
+        <Field label={<>Nghĩa tiếng Việt<AiTag mark={ai.mark('vi')} /></>} htmlFor="qa-vi" required error={errors.vi?.message}>
+          <input id="qa-vi" className={clsx('input', errors.vi && 'err', aiCls('vi'), busy('vi') && !vm.values.vi && 'ai-wait')} placeholder="Nghĩa của từ" {...register('vi', { validate: (v) => !!v.trim() || 'Nhập nghĩa tiếng Việt.' })} />
+          {!errors.vi && seed.vi && !ai.mark('vi') && <span className="hint warn-hint">Gợi ý tự động, nên kiểm tra</span>}
         </Field>
-        <Field label="Từ loại" htmlFor="qa-pos">
-          <select id="qa-pos" className="input" {...register('pos')}>
+        <Field label={<>Từ loại<AiTag mark={ai.mark('pos')} /></>} htmlFor="qa-pos">
+          <select id="qa-pos" className={clsx('input', aiCls('pos'))} {...register('pos')}>
             {PARTS_OF_SPEECH.map((p) => <option key={p}>{p}</option>)}
           </select>
         </Field>
-        <Field label="Hán Việt">
-          <div className="qa-hv">
-            {seed.hanViet && <b className="qa-hv-word">{seed.hanViet.toUpperCase()}</b>}
+        <Field label={<>Hán Việt<AiTag mark={ai.mark('hanViet')} /></>}>
+          <div className={clsx('qa-hv', busy('hanViet') && !vm.hanVietWord && 'ai-wait')}>
+            {vm.hanVietWord && <b className="qa-hv-word">{vm.hanVietWord.toUpperCase()}</b>}
             {vm.hanViet.length ? (
               vm.hanViet.map((c) => (
                 <span key={c.char}><span lang="zh-CN" className="hz">{c.char}</span> <b>{c.hv}</b> <span className="muted">{c.mean}</span></span>
               ))
             ) : (
-              !seed.hanViet && <span className="muted">Chưa có, điền ở trang đầy đủ</span>
+              !vm.hanVietWord && <span className="muted">Chưa có, điền ở trang đầy đủ</span>
             )}
           </div>
         </Field>
       </div>
 
-      <Field label="Cấp HSK" required hint={seed.hskNote ?? `Thứ tự trong cấp tự xếp cuối danh sách HSK ${vm.values.hsk}.`}>
+      <Field label={<>Cấp HSK<AiTag mark={ai.mark('hsk')} /></>} required hint={vm.hskNote ?? `Thứ tự trong cấp tự xếp cuối danh sách HSK ${vm.values.hsk}.`}>
         <ChipGroup ariaLabel="Cấp HSK" options={hskOptions} value={vm.values.hsk} onChange={vm.setHsk} />
       </Field>
 
-      <div className="qa-ct">
-        <ChietTuSection vm={vm} />
+      <div className={clsx('qa-ct', aiCls('chars'))}>
+        <ChietTuSection
+          vm={vm}
+          extra={
+            <>
+              <AiTag mark={ai.mark('chars')} />
+              {ai.available && ai.hasRun && (
+                <button type="button" className="btn text sm qa-regen" onClick={() => ai.regenerate('chars')} disabled={ai.isLoading}>
+                  {ai.loadingField === 'chars' ? 'Đang tạo…' : 'Tạo lại phần này'}
+                </button>
+              )}
+            </>
+          }
+        />
         {ctChars.length > 0 && (
           <div className="qa-ct-preview">
             <span className="muted">Trong app:</span>
@@ -128,17 +146,28 @@ function QuickAddForm({ seed, onClose, onDone }: { seed: QuickAddSeed; onClose: 
             ))}
           </div>
         )}
-        {seed.chars?.some((c) => c.parts.length > 0 || !!c.memo) && (
-          <span className="hint warn-hint">Bộ phận và câu gợi nhớ là gợi ý tự động, nên kiểm tra.</span>
+        {ai.mark('chars') ? (
+          <span className="hint warn-hint">AI tách bộ phận và viết câu gợi nhớ, nên kiểm tra.</span>
+        ) : (
+          seed.chars?.some((c) => c.parts.length > 0 || !!c.memo) && (
+            <span className="hint warn-hint">Bộ phận và câu gợi nhớ là gợi ý tự động, nên kiểm tra.</span>
+          )
         )}
       </div>
 
-      {vm.exampleOptions.length > 0 && (
+      {(vm.exampleOptions.length > 0 || ai.hasRun) && (
         <div className="field">
-          <span className="lbl">Câu ví dụ</span>
-          {vm.exampleOptions.map((ex, i) => (
-            <label className="qa-example" key={i}>
-              <input type="checkbox" checked={vm.isPicked(i)} onChange={() => vm.togglePick(i)} />
+          <span className="lbl qa-lbl-row">
+            Câu ví dụ
+            {ai.available && ai.hasRun && (
+              <button type="button" className="btn text sm qa-regen" onClick={() => ai.regenerate('examples')} disabled={ai.isLoading}>
+                {ai.loadingField === 'examples' ? 'Đang tạo…' : 'Tạo câu khác'}
+              </button>
+            )}
+          </span>
+          {vm.exampleOptions.map((ex) => (
+            <label className={clsx('qa-example', 'ai' in ex && 'ai-filled')} key={ex.zh}>
+              <input type="checkbox" checked={vm.isPicked(ex.zh)} onChange={() => vm.togglePick(ex.zh)} />
               <span className="qa-ex-text">
                 <span lang="zh-CN" className="hz">
                   {ex.zh.split(seed.hz).map((part, j) => (
@@ -148,7 +177,7 @@ function QuickAddForm({ seed, onClose, onDone }: { seed: QuickAddSeed; onClose: 
                 {ex.py && <span className="muted sm">{ex.py}</span>}
                 {ex.vi && <span>{ex.vi}</span>}
               </span>
-              {ex.note && <span className="muted sm nowrap">{ex.note}</span>}
+              {'ai' in ex ? <AiTag mark="ai" /> : ex.note && <span className="muted sm nowrap">{ex.note}</span>}
             </label>
           ))}
         </div>

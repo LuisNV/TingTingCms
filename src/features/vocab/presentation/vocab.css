@@ -29,3 +29,28 @@
 .qa-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .qa-actions .muted{flex:1 1 220px;line-height:18px}
 .qa-hv-word{color:var(--accent);letter-spacing:.4px}
+/* Điền bằng AI */
+.ai-bar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--soft);font-size:14px;line-height:20px}
+.ai-bar.on{background:var(--tint);border:1.5px solid #CFDDF6;color:var(--accent)}
+.ai-bar.err{background:#FFF4E5;border:1.5px solid #F5D6A8;color:#9A3A00}
+.ai-bar>svg{flex:none}
+.ai-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;color:var(--fg)}
+.ai-bar.on .ai-text>span{font-size:13px;color:#44474F}
+.ai-bar.err .ai-text{color:#6B2A00}
+.ai-btn{flex:none;height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
+.ai-btn.ghost{height:36px;padding:0 14px;border-radius:18px;background:#fff;border:1.5px solid currentColor;color:inherit;border-color:#CFDDF6}
+.ai-bar.err .ai-btn.ghost{border-color:#F5D6A8}
+.ai-tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;line-height:16px;color:var(--accent);background:var(--tint);border-radius:6px;padding:0 6px;letter-spacing:0;vertical-align:1px}
+.ai-tag.edited{color:var(--muted);background:var(--soft)}
+.ai-bar .ai-tag{margin-left:0}
+.input.ai-filled,.qa-example.ai-filled{border-color:#B9CDF3}
+.qa-ct.ai-filled .card{border-color:#B9CDF3}
+.qa-lbl-row{display:flex;align-items:center}
+.qa-lbl-row .qa-regen,.qa-ct .qa-regen{margin-left:auto}
+.qa-ct .sec>h2 .opt:last-child{display:inline-flex;align-items:center;gap:4px;flex:1}
+.ai-bar .link-btn{min-height:0;font-size:13px;padding:0}
+.ai-wait{animation:ai-pulse 1.4s ease-in-out infinite;background:#E8EDF5!important}
+@keyframes ai-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.ai-spin{animation:ai-rot 1s linear infinite}
+@keyframes ai-rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ai-wait,.ai-spin{animation:none}}
