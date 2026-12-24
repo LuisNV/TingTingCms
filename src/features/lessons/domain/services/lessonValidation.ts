@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import type { FieldErrors, PublishStatus } from '@/shared/domain/types';
 import { toSeconds } from '@/shared/lib/time';
-import { clipLength, type Lesson } from '../entities/Lesson';
-import { validateClip } from './clipValidation';
-import { parseYouTubeUrl } from './youtube';
+import type { Lesson } from '../entities/Lesson';
 import { validateTimings } from './sentenceTiming';
 
 const draftSchema = z.object({ title: z.string().trim().min(1, 'Đặt tên cho bài.') });
@@ -22,24 +20,8 @@ export function validateLesson(l: Lesson, status: PublishStatus): { errors: Fiel
       missing.push(LABEL[key] ?? key);
     }
   }
-  const isYt = l.source === 'youtube';
-  if (isYt && l.youtube.url.trim() && !parseYouTubeUrl(l.youtube.url)) {
-    errors['youtube.url'] = 'Chỉ nhận link dạng youtube.com/watch?v=… hoặc youtu.be/…';
-    missing.push('link YouTube hợp lệ');
-  }
   if (status === 'live') {
-    if (isYt) {
-      if (!l.youtube.videoId) {
-        if (!errors['youtube.url']) {
-          errors['youtube.url'] = 'Dán link video YouTube.';
-          missing.push('video');
-        }
-      } else {
-        const clipIssues = validateClip(l.youtube);
-        clipIssues.forEach((x) => (errors[`youtube.${x.field}`] = x.message));
-        if (clipIssues.length) missing.push('đoạn bài nghe');
-      }
-    } else if (!l.video) missing.push('video');
+    if (!l.video) missing.push('video');
     if (!l.sentences.some((s) => s.zh.trim())) missing.push('ít nhất 1 câu');
     const issues = validateTimings(l.sentences, lessonDurationSec(l));
     if (issues.length) {
@@ -50,7 +32,7 @@ export function validateLesson(l: Lesson, status: PublishStatus): { errors: Fiel
   return { errors, missing };
 }
 
-/** Thời lượng bài người học nghe: độ dài đoạn (YouTube) hoặc thời lượng tệp. */
+/** Thời lượng bài người học nghe: thời lượng tệp đã đọc, không có thì lấy ô nhập tay. */
 export function lessonDurationSec(l: Lesson): number | null {
-  return l.source === 'youtube' ? clipLength(l.youtube) : (l.fileDurationSec ?? toSeconds(l.duration));
+  return l.fileDurationSec ?? toSeconds(l.duration);
 }

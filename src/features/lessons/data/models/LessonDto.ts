@@ -23,18 +23,8 @@ export const LessonDtoSchema = z.object({
   listen_count: z.string().default('0'),
   status: z.enum(['live', 'draft']),
   video_url: z.string().default(''),
+  /** CMS chỉ còn nguồn tải tệp lên; vẫn đọc được "youtube" của bài cũ trên máy chủ. */
   video_source: z.enum(['file', 'youtube']).default('file'),
-  youtube: z
-    .object({
-      url: z.string(),
-      video_id: z.string(),
-      title: z.string().default(''),
-      video_duration: z.number().nullable().default(null),
-      clip_start: z.number().nullable(),
-      clip_end: z.number().nullable(),
-    })
-    .nullable()
-    .default(null),
   dictation_level: z.string().default('Vừa · gợi ý số chữ'),
   sentences: z.array(SentenceDtoSchema).default([]),
 });

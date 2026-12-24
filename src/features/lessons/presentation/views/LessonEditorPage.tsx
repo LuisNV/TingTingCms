@@ -1,9 +1,7 @@
 import { useNavigate, useParams } from 'react-router';
 import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
-import { features } from '@/shared/config/features';
 import { ActionBar, BackLink, PageHeader, PhonePreview } from '@/shared/ui';
 import type { Lesson } from '../../domain/entities/Lesson';
-import { ClipSection } from '../components/ClipSection';
 import { DeleteLessonDialog } from '../components/DeleteLessonDialog';
 import { LessonDangerZone } from '../components/LessonDangerZone';
 import { useDeleteLessonViewModel } from '../viewmodels/useDeleteLessonViewModel';
@@ -24,12 +22,11 @@ function LessonEditor({ initial, isNew }: { initial: Lesson; isNew: boolean }) {
   });
   return (
     <>
-      <PageHeader title={vm.title} subtitle={`Dán link YouTube${features.lessonFileUpload ? ' hoặc tải video, âm thanh lên' : ''} → chọn đoạn → nhập câu → nghe thử → lưu nháp.`} />
+      <PageHeader title={vm.title} subtitle="Tải video hoặc âm thanh lên → nhập câu → nghe thử → lưu nháp." />
       <div className="editor">
         <form className="form" noValidate onSubmit={vm.publish}>
           <LessonInfoSection vm={vm} />
           <VideoSection vm={vm} />
-          {vm.isYouTube && <ClipSection vm={vm} />}
           <SentencesSection vm={vm} />
           {!isNew && <LessonDangerZone lesson={initial} del={del} onUnpublish={vm.unpublish} />}
           <ActionBar message={vm.message} isError={vm.isError} busy={vm.isSaving} onDraft={vm.saveDraft} />

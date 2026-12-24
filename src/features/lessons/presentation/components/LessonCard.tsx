@@ -40,7 +40,6 @@ export function LessonCard({ lesson: l, del }: { lesson: Lesson; del: DeleteLess
         <span className="meta">
           <StatusTag status={l.status} />
           <span>· {l.sentenceCount ?? l.sentences.length} câu</span>
-          {l.source === 'youtube' && <span>· YouTube</span>}
         </span>
         <button
           type="button"

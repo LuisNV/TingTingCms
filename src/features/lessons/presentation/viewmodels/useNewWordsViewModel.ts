@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useKnownVocabSet, type QuickAddOutcome, type QuickAddSeed } from '@/features/vocab';
 import { isHskLevel, type HskLevel } from '@/shared/domain/types';
-import { toClock } from '@/shared/lib/time';
 import type { WordSuggestion } from '../../domain/entities/Transcript';
 import type { Cue } from '../../domain/services/transcriptImport';
 import { findNewWords, isSkippableWord, tokenizeCue, type CueToken, type NewWordCandidate } from '../../domain/services/wordCandidates';
@@ -12,7 +11,7 @@ export type WordStatus = 'new' | 'added' | 'ignored' | 'exists';
  * ViewModel "Từ chưa có trong kho" của bài nghe đang soạn:
  * so câu với kho Từ vựng, giữ trạng thái Bỏ qua / Đã thêm trong phiên soạn, mở hộp thêm nhanh.
  */
-export function useNewWordsViewModel(lessonHsk: HskLevel, isYouTube: boolean) {
+export function useNewWordsViewModel(lessonHsk: HskLevel) {
   const known = useKnownVocabSet();
   const [ignored, setIgnored] = useState<Set<string>>(new Set());
   const [added, setAdded] = useState<Map<string, string>>(new Map());
@@ -64,7 +63,7 @@ export function useNewWordsViewModel(lessonHsk: HskLevel, isYouTube: boolean) {
       hanViet: s?.hanViet || undefined,
       extraExamples: s?.examples.map((x) => ({ ...x, note: 'Ví dụ do AI gợi ý' })),
       example: cue
-        ? { zh: cue.text, py: cue.pinyin ?? '', vi: cue.vi ?? '', note: isYouTube ? `${toClock(cue.start)} trên YouTube` : '' }
+        ? { zh: cue.text, py: cue.pinyin ?? '', vi: cue.vi ?? '', note: '' }
         : null,
       context: `Từ bài nghe đang soạn · xuất hiện ở câu ${c.cueIndexes.map((i) => i + 1).join(', ')}`,
     });

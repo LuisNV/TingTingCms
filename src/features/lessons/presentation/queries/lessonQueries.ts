@@ -3,7 +3,6 @@ import { env } from '@/shared/config/env';
 import { httpClient } from '@/shared/data/httpClient';
 import type { HskLevel, PublishStatus } from '@/shared/domain/types';
 import type { Lesson } from '../../domain/entities/Lesson';
-import type { TranscriptRequest } from '../../domain/repositories/TranscriptRepository';
 import { useLessonModule } from '../../di/LessonModuleContext';
 
 export const lessonKeys = {
@@ -63,13 +62,8 @@ export function useSaveLessonMutation() {
 
 export function useGenerateTranscriptMutation() {
   const { generateTranscript } = useLessonModule();
-  return useMutation({ mutationFn: (req: TranscriptRequest) => generateTranscript.execute(req) });
-}
-
-export function useGenerateFileTranscriptMutation() {
-  const { generateTranscript } = useLessonModule();
   return useMutation({
-    mutationFn: (req: Parameters<typeof generateTranscript.executeFile>[0]) => generateTranscript.executeFile(req),
+    mutationFn: (req: Parameters<typeof generateTranscript.execute>[0]) => generateTranscript.execute(req),
   });
 }
 

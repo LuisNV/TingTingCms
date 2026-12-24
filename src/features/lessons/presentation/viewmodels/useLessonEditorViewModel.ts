@@ -7,41 +7,27 @@ import { apiErrorMessage } from '@/shared/data/apiResponse';
 import { useUnsavedChangesStore } from '@/shared/state/unsavedChangesStore';
 import { fileSizeMb, isAudioFile, readMediaDuration } from '@/shared/lib/media';
 import { toTimecode } from '@/shared/lib/time';
-import { clipLength, MAX_VIDEO_SECONDS, type Lesson, type VideoSource } from '../../domain/entities/Lesson';
+import { MAX_VIDEO_SECONDS, type Lesson } from '../../domain/entities/Lesson';
 import { lessonDurationSec } from '../../domain/services/lessonValidation';
-import { cuesToSentences, previewCues, type Cue } from '../../domain/services/transcriptImport';
+import { cuesToSentences, type Cue } from '../../domain/services/transcriptImport';
 import { exportSentencesJson } from '../../domain/services/sentenceExport';
 import { importSentences, SentenceImportError } from '../../domain/services/sentenceImport';
 import { nextBlankSentence, timingSummary, validateTimings } from '../../domain/services/sentenceTiming';
 import { needsReview, TRANSCRIPT_SOURCE_LABEL, type GeneratedTranscript } from '../../domain/entities/Transcript';
-import { useCanGenerateTranscript, useGenerateFileTranscriptMutation, useGenerateTranscriptMutation, useSaveLessonMutation, useStoredLessonMedia } from '../queries/lessonQueries';
+import { useCanGenerateTranscript, useGenerateTranscriptMutation, useSaveLessonMutation, useStoredLessonMedia } from '../queries/lessonQueries';
 import { checkTranscribableFile } from '../../domain/services/fileTranscript';
 import { useFilePlaybackViewModel } from './useFilePlaybackViewModel';
 import { useNewWordsViewModel } from './useNewWordsViewModel';
-import { useYouTubeClipViewModel } from './useYouTubeClipViewModel';
 
 export type LessonForm = Lesson;
 export type BulkPanel = 'none' | 'paste' | 'json';
-export type ImportTab = 'generated' | 'transcript' | 'subtitle' | 'json';
+export type ImportTab = 'generated' | 'subtitle' | 'json';
 export type { Cue };
 
 /**
  * ViewModel trang soạn bài nghe: form, danh sách câu, kiểm tra thời điểm,
- * nhập/xuất JSON, đọc thời lượng video và lưu qua use case.
+ * nhập/xuất JSON, đọc thời lượng tệp, tạo transcript và lưu qua use case.
  */
-/** Phần chung của trình phát YouTube và trình phát tệp mà danh sách câu cần. */
-function toPlayback(p: {
-  playerReady: boolean;
-  playingIndex: number | null;
-  playSentence: (i: number) => void;
-  playAt: (start: number, end: number | null) => void;
-  markSentenceEnd: (i: number) => void;
-  addSentenceAtNow: () => void;
-}) {
-  const { playerReady, playingIndex, playSentence, playAt, markSentenceEnd, addSentenceAtNow } = p;
-  return { playerReady, playingIndex, playSentence, playAt, markSentenceEnd, addSentenceAtNow };
-}
-
 export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
   const form = useForm<LessonForm>({ defaultValues: initial });
   const { control, getValues, setValue, setError, clearErrors, setFocus } = form;
@@ -59,27 +45,21 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
 
   const preview = useWatch({ control }) as LessonForm;
   const rows = preview.sentences ?? [];
-  const isYouTube = preview.source === 'youtube';
   const durationSec = lessonDurationSec(preview);
-  const yt = useYouTubeClipViewModel(form, sentences, isYouTube);
-  const newWords = useNewWordsViewModel(preview.hsk, isYouTube);
+  const newWords = useNewWordsViewModel(preview.hsk);
 
-  // Tạo transcript (qua máy chủ): từ video YouTube, hoặc từ tệp vừa chọn.
+  // Tạo transcript (qua máy chủ) từ tệp vừa chọn.
   const canGenerate = useCanGenerateTranscript();
   const genMutation = useGenerateTranscriptMutation();
-  const fileGenMutation = useGenerateFileTranscriptMutation();
-  /** Tệp đã chọn (CMS chưa upload tệp, nên chỉ có trong lúc trang còn mở) và thời lượng đọc được */
+  /** Tệp vừa chọn (chỉ có trong lúc trang còn mở, tới khi lưu) và thời lượng đọc được */
   const selectedFile = useRef<File | null>(null);
   const [uploadFile, setUploadFile] = useState<{ file: File; durationSec: number | null } | null>(null);
-  /** Kết quả gắn với nguồn: "yt:<videoId>" hoặc "file:<tên>:<cỡ>:<sửa lúc>" */
+  /** Kết quả gắn với tệp: "<tên>:<cỡ>:<sửa lúc>" */
   const [generated, setGenerated] = useState<{ key: string; transcript: GeneratedTranscript } | null>(null);
-  const storedMedia = useStoredLessonMedia(preview, !isYouTube && !uploadFile);
-  const filePlayback = useFilePlaybackViewModel(form, sentences,
-    isYouTube ? null : (uploadFile?.file ?? storedMedia.data ?? null));
-  /** Nghe thử, lấy mốc: trình phát YouTube hoặc tệp đang chọn. available = false khi chưa có gì để phát. */
-  const playback = isYouTube
-    ? { ...toPlayback(yt), available: true, ytTime: yt.ytTime }
-    : { ...toPlayback(filePlayback), available: !!filePlayback.url, ytTime: null };
+  const storedMedia = useStoredLessonMedia(preview, !uploadFile);
+  const filePlayback = useFilePlaybackViewModel(form, sentences, uploadFile?.file ?? storedMedia.data ?? null);
+  /** Nghe thử, lấy mốc theo tệp đang chọn. available = false khi chưa có gì để phát. */
+  const playback = { ...filePlayback, available: !!filePlayback.url };
   const [genError, setGenError] = useState<{ code: string; message: string } | null>(null);
   const [panelKey, setPanelKey] = useState(0);
   const [importTab, setImportTab] = useState<ImportTab | null>(null);
@@ -88,50 +68,29 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     setPanel('paste');
     setPanelKey((k) => k + 1);
   };
-  const videoId = preview.youtube?.videoId ?? '';
-  const fileKey = uploadFile ? `file:${uploadFile.file.name}:${uploadFile.file.size}:${uploadFile.file.lastModified}` : '';
-  const sourceKey = isYouTube ? (videoId ? `yt:${videoId}` : '') : fileKey;
-  const currentGenerated = sourceKey && generated?.key === sourceKey ? generated.transcript : null;
-  // Đổi nguồn, video, đoạn hoặc tệp → bỏ lỗi cũ để tạo lại được.
-  useEffect(() => setGenError(null), [sourceKey, preview.youtube?.start, preview.youtube?.end]);
+  const fileKey = uploadFile ? `${uploadFile.file.name}:${uploadFile.file.size}:${uploadFile.file.lastModified}` : '';
+  const currentGenerated = fileKey && generated?.key === fileKey ? generated.transcript : null;
+  // Đổi tệp → bỏ lỗi cũ để tạo lại được.
+  useEffect(() => setGenError(null), [fileKey]);
 
   /** Lý do chưa tạo được transcript từ tệp (null = được). */
-  const fileProblem: string | null = isYouTube
-    ? null
-    : uploadFile
-      ? (checkTranscribableFile({ name: uploadFile.file.name, type: uploadFile.file.type, size: uploadFile.file.size }, uploadFile.durationSec)?.message ?? null)
-      : preview.video
-        ? 'Tệp đã chọn trước đây không còn trên trình duyệt. Chọn lại tệp để tạo transcript.'
-        : 'Chọn tệp âm thanh hoặc video trước.';
+  const fileProblem: string | null = uploadFile
+    ? (checkTranscribableFile({ name: uploadFile.file.name, type: uploadFile.file.type, size: uploadFile.file.size }, uploadFile.durationSec)?.message ?? null)
+    : preview.video
+      ? 'Tệp đã chọn trước đây không còn trên trình duyệt. Chọn lại tệp để tạo transcript.'
+      : 'Chọn tệp âm thanh hoặc video trước.';
 
   async function generateTranscript() {
     setGenError(null);
-    if (!isYouTube) {
-      if (!uploadFile || fileProblem) return;
-      const key = fileKey;
-      const res = await fileGenMutation.mutateAsync({
-        file: uploadFile.file, fileName: uploadFile.file.name, type: uploadFile.file.type, durationSec: uploadFile.durationSec, translate: true,
-      });
-      if (!res.ok) return setGenError({ code: res.code, message: res.message });
-      setGenerated({ key, transcript: res.transcript });
-      toast(`Đã tạo ${res.transcript.cues.length} câu`);
-      return;
-    }
-    const c = getValues('youtube');
-    const res = await genMutation.mutateAsync({ videoId: c.videoId, language: 'zh', start: c.start, end: c.end, translate: true });
-    if (!res.ok) {
-      setGenError({ code: res.code, message: res.message });
-      return;
-    }
-    setGenerated({ key: `yt:${c.videoId}`, transcript: res.transcript });
+    if (!uploadFile || fileProblem) return;
+    const key = fileKey;
+    const res = await genMutation.mutateAsync({
+      file: uploadFile.file, fileName: uploadFile.file.name, type: uploadFile.file.type, durationSec: uploadFile.durationSec, translate: true,
+    });
+    if (!res.ok) return setGenError({ code: res.code, message: res.message });
+    setGenerated({ key, transcript: res.transcript });
     toast(`Đã tạo ${res.transcript.cues.length} câu`);
   }
-
-  // Nguồn YouTube: thời lượng bài = độ dài đoạn đã chọn.
-  const clipLen = preview.youtube ? clipLength(preview.youtube) : null;
-  useEffect(() => {
-    if (isYouTube && clipLen != null) setValue('duration', toTimecode(clipLen));
-  }, [isYouTube, clipLen, setValue]);
 
   // Kiểm tra thời điểm chạy liên tục để tô đỏ ô sai; chữ báo lỗi chỉ hiện sau khi bấm đăng / nhập.
   const issues = useMemo(() => validateTimings(rows, durationSec), [rows, durationSec]);
@@ -182,10 +141,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
 
   /** Đưa các câu đã chọn từ transcript / phụ đề vào danh sách. */
   function importCues(cues: Cue[], replace: boolean) {
-    const l = getValues();
-    const segStart = l.source === 'youtube' ? (l.youtube.start ?? 0) : 0;
-    const segEnd = l.source === 'youtube' ? l.youtube.end : null;
-    const rows = cuesToSentences(cues, segStart, segEnd);
+    const rows = cuesToSentences(cues);
     if (replace) sentences.replace(rows);
     else sentences.append(rows);
     setPanel('none');
@@ -210,7 +166,7 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     let res;
     try {
       const lesson = getValues();
-      res = await save.mutateAsync({ lesson, status, file: lesson.source === 'file' ? uploadFile?.file : undefined });
+      res = await save.mutateAsync({ lesson, status, file: uploadFile?.file });
     } catch (error) {
       setMessage(apiErrorMessage(error, 'Không lưu được bài nghe. Vui lòng thử lại.'));
       setIsError(true);
@@ -224,7 +180,6 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
       setIsError(true);
       if (res.errors.title) setFocus('title');
       else if (res.errors.cover) setFocus('cover');
-      else if (res.errors['youtube.url']) setFocus('youtube.url');
       return false;
     }
     const l = res.value;
@@ -252,8 +207,6 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
     form,
     title: isNew ? 'Thêm bài nghe' : `Sửa bài “${initial.title}”`,
     preview,
-    isYouTube,
-    yt,
     filePlayback,
     storedMediaLoading: storedMedia.isFetching,
     storedMediaError: storedMedia.isError,
@@ -263,32 +216,20 @@ export function useLessonEditorViewModel(initial: Lesson, isNew: boolean) {
       canGenerate,
       /** Nguồn tải tệp: lý do chưa tạo được (chưa chọn tệp, sai định dạng, quá lớn / dài) */
       fileProblem,
-      isGenerating: genMutation.isPending || fileGenMutation.isPending,
+      isGenerating: genMutation.isPending,
       error: genError,
       result: currentGenerated,
       sourceLabel: currentGenerated ? TRANSCRIPT_SOURCE_LABEL[currentGenerated.source] : null,
       needsReview: currentGenerated ? needsReview(currentGenerated.source) : false,
-      inRangeCount: currentGenerated
-        ? previewCues(currentGenerated.cues, preview.youtube?.start ?? 0, preview.youtube?.end ?? null).filter((r) => r.inRange).length
-        : 0,
       generate: generateTranscript,
       /** Mở bảng chọn câu của transcript vừa tạo */
       open: () => openImport('generated'),
-      /** Không tạo được → dán transcript tay */
-      pasteInstead: () => openImport('transcript'),
-      /** Video quá dài → tới mục chọn đoạn */
-      goToClip: () => {
-        const el = document.getElementById('clip-start');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el?.focus({ preventScroll: true });
-      },
+      /** Không tạo được → tải tệp phụ đề */
+      useSubtitleInstead: () => openImport('subtitle'),
     },
     panelKey,
     importTab,
     closePanel: () => setPanel('none'),
-    setSource: (s: VideoSource) => setValue('source', s, { shouldDirty: true }),
-    /** Đoạn bài nghe dùng để lọc câu khi nhập transcript */
-    segment: isYouTube ? { start: preview.youtube?.start ?? 0, end: preview.youtube?.end ?? null } : { start: 0, end: null },
     sentences,
     sentenceCount,
     badTime,

@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import { toClock } from '@/shared/lib/time';
 import type { LessonEditorViewModel } from '../viewmodels/useLessonEditorViewModel';
 import '../lessons.css';
 
@@ -10,17 +9,14 @@ const Spinner = () => (
 );
 
 /**
- * Khung "Transcript": YouTube (dưới ô link) hoặc tệp tải lên (dưới ô chọn tệp).
+ * Khung "Transcript" dưới ô chọn tệp: nhận dạng giọng nói trong tệp tải lên.
  * Trạng thái: tạo, đang tạo, đã tạo, không tạo được.
  */
 export function TranscriptBar({ vm }: { vm: LessonEditorViewModel }) {
   const t = vm.transcript;
-  const yt = vm.isYouTube;
-  const clip = vm.preview.youtube;
-  const hasClip = yt && clip?.start != null && clip?.end != null;
   const err = !t.isGenerating ? t.error : null;
   const tone = err ? (err.code === 'too_long' ? 'warn' : 'bad') : '';
-  const blocked = !t.canGenerate || (!yt && !!t.fileProblem);
+  const blocked = !t.canGenerate || !!t.fileProblem;
 
   return (
     <div className={clsx('tr-bar', tone)} aria-live="polite">
@@ -29,27 +25,18 @@ export function TranscriptBar({ vm }: { vm: LessonEditorViewModel }) {
         {t.isGenerating ? (
           <span className="link-msg checking">
             <Spinner />
-            {yt
-              ? 'Đang tạo transcript… Video không có phụ đề có thể mất 1–2 phút. Vẫn soạn các phần khác được.'
-              : 'Đang nhận dạng giọng nói trong tệp… có thể mất 1–2 phút. Vẫn soạn các phần khác được.'}
+            Đang nhận dạng giọng nói trong tệp… có thể mất 1–2 phút. Vẫn soạn các phần khác được.
           </span>
         ) : err ? (
           <span className={clsx('tr-err', tone)}>{err.message}</span>
         ) : t.result ? (
           <>
-            <span className="tr-done">
-              Đã tạo {t.result.cues.length} câu{hasClip ? `, ${t.inRangeCount} câu nằm trong đoạn` : ''}.
-            </span>
+            <span className="tr-done">Đã tạo {t.result.cues.length} câu.</span>
             <span className={clsx('pill', t.needsReview ? 'warn' : 'ok')}>{t.sourceLabel}</span>
           </>
         ) : !t.canGenerate ? (
           <span className="hint">
-            Cần kết nối máy chủ Workhub để tạo tự động. Trong lúc này hãy {yt ? 'dán bản chép lời' : 'tải tệp phụ đề'} ở mục Các câu.
-          </span>
-        ) : yt ? (
-          <span className="hint">
-            Lấy phụ đề tiếng Trung của video; không có thì nhận dạng giọng nói.
-            {hasClip ? ` Chỉ lấy trong đoạn đã chọn (${vm.yt.startText}–${toClock(clip!.end!)}).` : ' Nên chọn đoạn bài nghe trước để tạo nhanh hơn.'}
+            Cần kết nối máy chủ Workhub để tạo tự động. Trong lúc này hãy tải tệp phụ đề ở mục Các câu.
           </span>
         ) : t.fileProblem ? (
           <span className="hint warn-text">{t.fileProblem}</span>
@@ -62,11 +49,9 @@ export function TranscriptBar({ vm }: { vm: LessonEditorViewModel }) {
 
       {t.isGenerating ? (
         <button type="button" className="btn primary sm" disabled>Đang tạo…</button>
-      ) : err?.code === 'too_long' && yt ? (
-        <button type="button" className="btn sm" onClick={t.goToClip}>Tới mục chọn đoạn</button>
       ) : err ? (
         <>
-          <button type="button" className="btn sm" onClick={t.pasteInstead}>{yt ? 'Dán transcript' : 'Tải tệp phụ đề'}</button>
+          <button type="button" className="btn sm" onClick={t.useSubtitleInstead}>Tải tệp phụ đề</button>
           <button type="button" className="btn primary sm" onClick={t.generate} disabled={blocked}>Thử lại</button>
         </>
       ) : t.result ? (

@@ -2,7 +2,7 @@ import { round1, toSeconds } from '@/shared/lib/time';
 import { newSentence, type Sentence } from '../entities/Lesson';
 import { SentenceImportError } from './sentenceImport';
 
-/** Một dòng phụ đề, mốc tính trên video gốc (giây). */
+/** Một dòng phụ đề, mốc tính từ đầu tệp (giây). */
 export interface Cue {
   start: number;
   end: number | null;
@@ -32,8 +32,6 @@ export interface CueWordHint {
   inHsk?: boolean;
 }
 
-const STAMP_ONLY = /^\(?(\d{1,2}:)?\d{1,3}:\d{2}\)?$/;
-const STAMP_LEAD = /^\(?((?:\d{1,2}:)?\d{1,3}:\d{2})\)?\s+(.+)$/;
 const ARROW = /((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})/;
 
 const clean = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '').replace(/\s+/g, ' ').trim();
@@ -54,43 +52,13 @@ function parseSubtitles(txt: string): Cue[] {
   return cues;
 }
 
-/** Bản chép lời YouTube: dòng mốc "4:27" rồi dòng chữ, hoặc "4:27 chữ" trên cùng một dòng. */
-function parseYouTubeTranscript(txt: string): Cue[] {
-  const cues: Cue[] = [];
-  let cur: { start: number; parts: string[] } | null = null;
-  const flush = () => {
-    if (cur && cur.parts.length) cues.push({ start: cur.start, end: null, text: clean(cur.parts.join(' ')) });
-    cur = null;
-  };
-  for (const raw of txt.replace(/\r/g, '').split('\n')) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (STAMP_ONLY.test(line)) {
-      flush();
-      cur = { start: toSeconds(line.replace(/[()]/g, ''))!, parts: [] };
-      continue;
-    }
-    const lead = STAMP_LEAD.exec(line);
-    if (lead) {
-      flush();
-      cur = { start: toSeconds(lead[1])!, parts: [lead[2]] };
-      continue;
-    }
-    // Bỏ dòng mô tả trợ năng kiểu "4 phút, 27 giây" mà YouTube đôi khi chép kèm.
-    if (cur && !cur.parts.length && /^\d+\s*(giây|phút|seconds?|minutes?)/i.test(line)) continue;
-    cur?.parts.push(line);
-  }
-  flush();
-  return cues;
-}
-
-/** Tự nhận dạng transcript YouTube hoặc tệp .srt/.vtt. */
+/** Đọc tệp phụ đề .srt / .vtt. */
 export function parseCues(input: string): Cue[] {
   const txt = input.trim();
   if (!txt) throw new SentenceImportError('Chưa có nội dung để nhập.');
-  const cues = ARROW.test(txt) ? parseSubtitles(txt) : parseYouTubeTranscript(txt);
+  const cues = parseSubtitles(txt);
   if (!cues.length) {
-    throw new SentenceImportError('Không tìm thấy câu nào có mốc giờ. Dán bản chép lời YouTube (mốc “4:27” + câu) hoặc tệp .srt / .vtt.');
+    throw new SentenceImportError('Không tìm thấy câu nào có mốc giờ. Chọn tệp phụ đề .srt hoặc .vtt.');
   }
   return cues.sort((a, b) => a.start - b.start);
 }
@@ -98,32 +66,15 @@ export function parseCues(input: string): Cue[] {
 /** Dòng chú thích như [音乐], (掌声), 【笑声】: không phải lời thoại. */
 export const isAnnotationCue = (text: string) => /^\s*[[(（【][^\])）】]*[\])）】]\s*$/.test(text);
 
-export interface CuePreview {
-  index: number;
-  cue: Cue;
-  inRange: boolean;
-  /** Mốc trong bài (giây, tính từ đầu đoạn), null khi ngoài đoạn */
-  lessonStart: number | null;
-}
-
-/** Đánh dấu câu nằm trong đoạn [segStart, segEnd) và đổi mốc về tính từ đầu đoạn. */
-export function previewCues(cues: Cue[], segStart: number, segEnd: number | null): CuePreview[] {
-  return cues.map((cue, index) => {
-    const inRange = cue.start >= segStart && (segEnd == null || cue.start < segEnd);
-    return { index, cue, inRange, lessonStart: inRange ? round1(cue.start - segStart) : null };
-  });
-}
-
 /**
  * Đổi các câu đã chọn thành Sentence của bài.
- * Kết thúc: lấy từ phụ đề nếu có, không thì trước câu kế tiếp 0,4 giây (câu cuối +3 giây), không vượt cuối đoạn.
+ * Kết thúc: lấy từ phụ đề nếu có, không thì trước câu kế tiếp 0,4 giây (câu cuối +3 giây).
  */
-export function cuesToSentences(cues: Cue[], segStart: number, segEnd: number | null): Sentence[] {
+export function cuesToSentences(cues: Cue[]): Sentence[] {
   const sorted = [...cues].sort((a, b) => a.start - b.start);
   return sorted.map((c, i) => {
     const next = sorted[i + 1]?.start;
-    let end = c.end ?? (next != null ? Math.max(c.start + 0.5, next - 0.4) : c.start + 3);
-    if (segEnd != null) end = Math.min(end, segEnd);
-    return newSentence(round1(c.start - segStart), round1(end - segStart), c.text, c.pinyin?.trim() ?? '', c.vi?.trim() ?? '');
+    const end = c.end ?? (next != null ? Math.max(c.start + 0.5, next - 0.4) : c.start + 3);
+    return newSentence(round1(c.start), round1(end), c.text, c.pinyin?.trim() ?? '', c.vi?.trim() ?? '');
   });
 }

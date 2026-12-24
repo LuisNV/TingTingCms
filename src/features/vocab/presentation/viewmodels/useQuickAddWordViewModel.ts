@@ -22,7 +22,7 @@ export interface QuickAddSeed {
   chars?: CharInfo[];
   /** Âm Hán Việt cả từ (gợi ý), ví dụ "cát tường vật" */
   hanViet?: string;
-  /** Câu ví dụ lấy từ nguồn; note: ví dụ "04:31 trên YouTube" */
+  /** Câu ví dụ lấy từ nguồn; note: ví dụ "Ví dụ do AI gợi ý" */
   example: Example | null;
   /** Câu ví dụ gợi ý thêm (AI), mặc định không chọn */
   extraExamples?: Example[];

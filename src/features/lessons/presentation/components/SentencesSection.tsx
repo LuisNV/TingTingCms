@@ -9,14 +9,14 @@ import '../lessons.css';
 export function SentencesSection({ vm }: { vm: LessonEditorViewModel }) {
   const { register, control } = vm.form;
   const { fields } = vm.sentences;
-  // Có trình phát (YouTube, hoặc tệp vừa chọn) → hiện nút nghe thử, Lấy mốc.
+  // Có tệp để phát → hiện nút nghe thử, Lấy mốc.
   const pb = vm.playback.available ? vm.playback : null;
 
   return (
     <Section title="Các câu" extra={`${vm.sentenceCount} câu`}>
       <div className="card flush">
         {fields.length > 0 && (
-          <div className={clsx('sent-head', pb && 'yt')} aria-hidden="true">
+          <div className={clsx('sent-head', pb && 'has-play')} aria-hidden="true">
             <span /><span>Bắt đầu</span><span>Kết thúc</span><span>Câu · pinyin · nghĩa</span>{pb && <span />}<span />
           </div>
         )}
@@ -26,7 +26,7 @@ export function SentencesSection({ vm }: { vm: LessonEditorViewModel }) {
               const playing = pb?.playingIndex === i;
               const row = vm.preview.sentences?.[i];
               return (
-                <div className={clsx('sent', pb && 'yt', playing && 'playing')} key={f.key}>
+                <div className={clsx('sent', pb && 'has-play', playing && 'playing')} key={f.key}>
                   <span className="idx">{i + 1}</span>
                   {(['start', 'end'] as const).map((k) => (
                     <div className="t-col" key={k}>
@@ -45,7 +45,6 @@ export function SentencesSection({ vm }: { vm: LessonEditorViewModel }) {
                           />
                         )}
                       />
-                      {pb?.ytTime && k === 'start' && <small>YouTube {pb.ytTime(row?.start)}</small>}
                       {pb && k === 'end' && (
                         <button type="button" className="mark-btn" disabled={!pb.playerReady} onClick={() => pb.markSentenceEnd(i)}>
                           Lấy mốc
@@ -96,7 +95,7 @@ export function SentencesSection({ vm }: { vm: LessonEditorViewModel }) {
             <button className="btn text sm" type="button" onClick={vm.addSentence}><Icon name="plus" />Thêm câu</button>
           )}
           <button className="btn text sm" type="button" aria-expanded={vm.panel === 'paste'} onClick={() => vm.togglePanel('paste')}>
-            {vm.isYouTube ? 'Dán transcript / tệp .srt .vtt' : 'Nhập tệp .srt .vtt / JSON'}
+            Nhập tệp .srt .vtt / JSON
           </button>
           <button className="btn text sm" type="button" aria-expanded={vm.panel === 'json'} onClick={() => vm.togglePanel('json')}>Xem JSON</button>
         </div>
@@ -106,9 +105,7 @@ export function SentencesSection({ vm }: { vm: LessonEditorViewModel }) {
       {vm.timingMessage && <span className="err-msg" style={{ paddingLeft: 4 }}>{vm.timingMessage}</span>}
       {pb && (
         <span className="hint" style={{ paddingLeft: 4 }}>
-          {vm.isYouTube
-            ? 'Bấm loa để nghe đúng câu đó: trình phát nhảy tới mốc trên YouTube và dừng ở điểm kết thúc.'
-            : 'Bấm loa để nghe đúng câu đó trong tệp; tự dừng ở điểm kết thúc. Lấy mốc theo vị trí đang phát.'}
+          Bấm loa để nghe đúng câu đó trong tệp; tự dừng ở điểm kết thúc. Lấy mốc theo vị trí đang phát.
         </span>
       )}
     </Section>

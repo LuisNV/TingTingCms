@@ -33,9 +33,9 @@ VITE_API_URL=http://localhost:8081/api/v1
 
 Khởi động lại Vite rồi đăng nhập bằng email hoặc số điện thoại của tài khoản Workhub. Tài khoản cần quyền `ADMIN` hoặc `EDITOR` trong `cms_user_roles`. Nếu CMS chạy trên domain riêng, thêm origin đó vào `CORS_ALLOWED_ORIGIN_PATTERNS` của backend. Chế độ cục bộ dùng tài khoản thử `admin@tingting.vn` / `tingting123`.
 
-CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout`, `/admin/vocab`, `/admin/lessons` và `/admin/youtube/transcripts`. Từ vựng và bài nghe tải danh sách theo trang (100 mục/trang); tạo mới dùng POST (máy chủ cấp id và `revision: 1`), sửa và đăng dùng PUT kèm `revision` của lần đọc gần nhất; `409` nghĩa là người khác đã lưu trước, CMS báo mở lại trang. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Đặc tả API bài nghe: `workhub-backend/docs/listening-lesson-api.md`.
+CMS gọi `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout`, `/admin/vocab`, `/admin/lessons` và `/admin/audio/transcripts`. Từ vựng và bài nghe tải danh sách theo trang (100 mục/trang); tạo mới dùng POST (máy chủ cấp id và `revision: 1`), sửa và đăng dùng PUT kèm `revision` của lần đọc gần nhất; `409` nghĩa là người khác đã lưu trước, CMS báo mở lại trang. Cấp HSK của từ đã lưu được khóa. Trường phát âm nhận URL HTTPS hoặc đường dẫn `/audio/…`. Đặc tả API bài nghe: `workhub-backend/docs/listening-lesson-api.md`.
 
-**Từ chưa có trong kho** (bảng xem trước khi nhập câu từ transcript / phụ đề): câu được tách thành từ, từ chưa có trong kho Từ vựng (so cả bản nháp) gạch chân cam; bấm để mở hộp *Thêm từ vào kho* (pinyin, nghĩa, từ loại, HSK, chiết tự, câu ví dụ lấy từ bài) và lưu thành bản nháp. Số và trợ từ không liệt kê; *Bỏ qua* chỉ áp dụng cho bài đang soạn. Với API Workhub (`translate: true`), CMS dùng `cues[].words` của máy chủ: từ có `hsk: null` và chưa có trong kho là từ mới; `vocabulary[]` (AI) điền sẵn nghĩa, Hán Việt, từ loại, cấp HSK (1–6; 7–9 chỉ hiện ghi chú), chiết tự (`decomposition`) và câu ví dụ gợi ý. Không có `words` (dán transcript, tệp phụ đề, `translate: false`) thì CMS tự tách từ trên trình duyệt (`Intl.Segmenter` + từ điển là kho từ vựng và danh sách từ thông dụng).
+**Từ chưa có trong kho** (bảng xem trước khi nhập câu từ transcript / phụ đề): câu được tách thành từ, từ chưa có trong kho Từ vựng (so cả bản nháp) gạch chân cam; bấm để mở hộp *Thêm từ vào kho* (pinyin, nghĩa, từ loại, HSK, chiết tự, câu ví dụ lấy từ bài) và lưu thành bản nháp. Số và trợ từ không liệt kê; *Bỏ qua* chỉ áp dụng cho bài đang soạn. Với API Workhub (`translate: true`), CMS dùng `cues[].words` của máy chủ: từ có `hsk: null` và chưa có trong kho là từ mới; `vocabulary[]` (AI) điền sẵn nghĩa, Hán Việt, từ loại, cấp HSK (1–6; 7–9 chỉ hiện ghi chú), chiết tự (`decomposition`) và câu ví dụ gợi ý. Không có `words` (tệp phụ đề, `translate: false`) thì CMS tự tách từ trên trình duyệt (`Intl.Segmenter` + từ điển là kho từ vựng và danh sách từ thông dụng).
 
 **Xóa bài nghe** (menu ⋯ trên thẻ bài, hoặc mục *Xóa bài nghe* cuối trang sửa): bản nháp xác nhận một bước; bài đã đăng phải tích "Tôi hiểu…" và chỉ ADMIN được xóa (đọc từ `roles` của `/auth/me` nếu có, không có thì để máy chủ trả 403). Sau khi xóa có 10 giây để *Hoàn tác*. API này **chưa có trong đặc tả Workhub**, CMS đang gọi theo đề xuất:
 
@@ -45,19 +45,18 @@ POST   /admin/lessons/{id}/restore           hoàn tác → {code: 0, data: <bà
 GET    /auth/me                              nên trả thêm "roles": ["ADMIN" | "EDITOR"]
 ```
 
-**Bài nghe từ YouTube:** trong *Bài nghe → Thêm bài nghe → Video* chọn "Dán link YouTube" (hoặc vẫn tải tệp lên như cũ). Luồng: dán link → chọn đoạn (≤ 3 phút, nút *Lấy mốc hiện tại*) → nhập câu (dán bản chép lời YouTube, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Trình phát dùng YouTube IFrame Player API; bài lưu ID video và mốc đầu/cuối đoạn, mốc câu tính từ đầu đoạn (câu ở 04:27 trong đoạn bắt đầu 04:20 hiển thị 00:07). Nút **Tạo transcript** hiện ngay khi link hợp lệ: CMS gọi máy chủ, máy chủ lấy phụ đề tiếng Trung của video, không có thì nhận dạng giọng nói, rồi CMS cho xem trước và chọn câu trong đoạn như khi dán transcript. Trình duyệt không tự lấy được phụ đề YouTube nên tính năng này cần Workhub cung cấp:
+**Soạn bài nghe:** trong *Bài nghe → Thêm bài nghe → Video* tải lên video MP4 hoặc âm thanh MP3, M4A (tối đa 3 phút). Luồng: chọn tệp → nhập câu (transcript tự tạo, tệp `.srt`/`.vtt`, hoặc JSON) → *Nghe câu này* trên từng dòng → lưu nháp. Mốc câu tính từ đầu tệp.
+
+**Tạo transcript từ tệp:** chọn tệp M4A, MP3 hoặc MP4 có âm thanh (≤ 24 MB, ≤ 5 phút) rồi bấm *Tạo transcript* ngay dưới ô chọn tệp. CMS gửi máy chủ, xem trước và chọn câu rồi đưa vào danh sách câu (mốc tính từ đầu tệp). Mở lại bài thì phải chọn lại tệp mới tạo được transcript. WAV/AAC tải lên được nhưng không tạo transcript được. Ở chế độ dữ liệu cục bộ nút bị tắt và có lời nhắc tải tệp phụ đề thay.
 
 ```
-POST /admin/youtube/transcripts   {videoId, language: "zh", start, end, translate: true}
-  start/end: giây trên video gốc, gửi theo cặp 0 ≤ start < end, hoặc cả hai null = cả video
+POST /admin/audio/transcripts   multipart: file (M4A/MP3/MP4 ≤ 24 MB, ≤ 300 giây), translate=true
 → {code: 0, data: {source: "captions" | "auto_captions" | "speech", language, cues: [{start, end|null, text, pinyin?, vi?, words?}], vocabulary?}}
-  cues[].start/end tính từ đầu video gốc; máy chủ chỉ trả câu bắt đầu trong [start, end)
-Lỗi {code, message}: 400 dữ liệu sai · 403 không có quyền · 404 không có phụ đề và không nhận dạng được
-  · 413 đoạn cần nhận dạng > 300 giây · 502 lỗi YouTube/Whisper · 503 đang bận (tối đa 2 request) hoặc chưa cấu hình
-Máy chủ xử lý tối đa 165 giây; CMS chờ 180 giây. CMS hiện nguyên `message` của máy chủ (trừ 403).
+Lỗi {code, message}: 400 tệp sai · 403 không có quyền · 404 không nhận dạng được · 413 quá dài / quá lớn · 502/503 lỗi nhà cung cấp
+CMS chờ 180 giây và hiện nguyên `message` của máy chủ (trừ 403).
 ```
 
-**Tạo transcript từ tệp** (bài dùng nguồn *Tải tệp lên*): chọn tệp M4A, MP3 hoặc MP4 có âm thanh (≤ 24 MB, ≤ 5 phút) rồi bấm *Tạo transcript* ngay dưới ô chọn tệp. CMS gửi `POST /admin/audio/transcripts` (multipart: `file`, `translate=true`); kết quả cùng định dạng với transcript YouTube, mốc tính từ đầu tệp nên đưa thẳng vào danh sách câu. Vì CMS chưa upload tệp, tệp chỉ còn trong lúc trang mở: mở lại bài thì phải chọn lại tệp mới tạo được transcript. WAV/AAC tải lên được nhưng không tạo transcript được.
+Bài lưu `video_source: "file"`. Bài YouTube cũ trên máy chủ vẫn mở được; muốn đăng lại thì tải tệp lên thay.
 
 **Điền bằng AI** (hộp *Thêm từ vào kho*, chỉ khi có `VITE_API_URL`): CMS gửi `POST /admin/vocab/ai-suggest` với body `{hanzi, context: {zh, vi}}`, trong đó ngữ cảnh là câu trong bài nghe. Response cùng định dạng `vocabulary[]` của transcript.
 
@@ -72,8 +71,6 @@ Lỗi:
 - 429: hết lượt AI.
 - 503: AI không dùng được; vẫn nhập tay được.
 - 403: ẩn dải AI.
-
-Ở chế độ dữ liệu cục bộ nút bị tắt và có lời nhắc dán bản chép lời thay. API lưu thêm `video_source` và `youtube: {url, video_id, title, video_duration, clip_start, clip_end}`.
 
 Đường dẫn: `/login`, `/vocab`, `/vocab/new`, `/vocab/:id`, `/lessons`, `/lessons/new`, `/lessons/:id`. Link kiểu bản mẫu cũ (`#lesson-new`, `#vocab-<id>`…) tự chuyển sang đường dẫn mới.
 

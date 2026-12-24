@@ -14,7 +14,7 @@ import type { LessonDataSource } from './LessonDataSource';
 const path = '/admin/lessons';
 const lessonSchema = LessonDtoSchema.extend({ revision: z.number().int().nonnegative() });
 
-/** Danh sách chỉ trả tóm tắt, không có câu và thông tin YouTube. */
+/** Danh sách chỉ trả tóm tắt, không có câu. */
 const summarySchema = z.object({
   id: z.string(),
   revision: z.number().int().positive().optional(),
@@ -26,7 +26,6 @@ const summarySchema = z.object({
   duration: z.string().default(''),
   listen_count: z.string().default('0'),
   status: z.enum(['live', 'draft']),
-  video_source: z.enum(['file', 'youtube']).default('youtube'),
   sentence_count: z.number().int().nonnegative().default(0),
 });
 const pageSchema = apiResponse(z.object({ items: z.array(summarySchema), totalPages: z.number().int().nonnegative() }));
@@ -34,7 +33,7 @@ const pageSchema = apiResponse(z.object({ items: z.array(summarySchema), totalPa
 const fromSummary = (s: z.infer<typeof summarySchema>): LessonDto => ({
   ...s,
   video_url: '',
-  youtube: null,
+  video_source: 'file',
   dictation_level: 'Vừa · gợi ý số chữ',
   sentences: [],
 });

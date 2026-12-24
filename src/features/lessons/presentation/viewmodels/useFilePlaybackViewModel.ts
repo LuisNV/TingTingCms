@@ -7,7 +7,7 @@ import { newSentence, type Lesson } from '../../domain/entities/Lesson';
 
 type Sentences = UseFieldArrayReturn<Lesson, 'sentences', 'key'>;
 
-/** Nghe thử từng câu với tệp tải lên (mốc câu tính từ đầu tệp). Cùng giao diện với phần YouTube. */
+/** Nghe thử từng câu với tệp tải lên (mốc câu tính từ đầu tệp). */
 export function useFilePlaybackViewModel(form: UseFormReturn<Lesson>, sentences: Sentences, file: File | null) {
   const { getValues, setValue } = form;
   const player = useFilePlayer(file);

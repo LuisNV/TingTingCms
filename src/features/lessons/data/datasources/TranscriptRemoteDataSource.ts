@@ -1,9 +1,9 @@
 import { isAxiosError, type AxiosInstance } from 'axios';
 import { TranscriptError, type GeneratedTranscript } from '../../domain/entities/Transcript';
-import type { FileTranscriptRequest, TranscriptRepository, TranscriptRequest } from '../../domain/repositories/TranscriptRepository';
+import type { FileTranscriptRequest, TranscriptRepository } from '../../domain/repositories/TranscriptRepository';
 import { TranscriptDtoSchema } from '../models/TranscriptDto';
 
-/** Đổi response transcript (dùng chung cho YouTube và tệp) sang domain. */
+/** Đổi response transcript sang domain. */
 function toDomain(data: unknown): GeneratedTranscript {
   const d = TranscriptDtoSchema.parse(data).data;
   return { source: d.source, language: d.language, cues: d.cues.map((c) => ({
@@ -50,23 +50,12 @@ function toError(e: unknown): unknown {
 }
 
 /**
- * POST /admin/youtube/transcripts  {videoId, language, start, end, translate}   (JSON)
- * POST /admin/audio/transcripts    multipart: file (M4A/MP3/MP4 ≤ 24 MB, ≤ 300 giây), translate
+ * POST /admin/audio/transcripts  multipart: file (M4A/MP3/MP4 ≤ 24 MB, ≤ 300 giây), translate
  * → {code: 0, data: {source, language, cues: [{start, end, text, pinyin, vi, words}], vocabulary}}
  * 400 tệp sai · 404 không nhận dạng được · 413 quá dài / quá lớn · 502/503 lỗi nhà cung cấp
  */
 export class TranscriptRemoteDataSource implements TranscriptRepository {
   constructor(private readonly http: AxiosInstance) {}
-
-  async generate(req: TranscriptRequest): Promise<GeneratedTranscript> {
-    try {
-      // Nhận dạng giọng nói có thể mất vài phút.
-      const { data } = await this.http.post('/admin/youtube/transcripts', req, { timeout: 180_000 });
-      return toDomain(data);
-    } catch (e) {
-      throw toError(e);
-    }
-  }
 
   async generateFromFile(req: FileTranscriptRequest): Promise<GeneratedTranscript> {
     const form = new FormData();
@@ -81,11 +70,8 @@ export class TranscriptRemoteDataSource implements TranscriptRepository {
   }
 }
 
-/** Chế độ dữ liệu cục bộ: không có máy chủ để lấy phụ đề hay nhận dạng giọng nói. */
+/** Chế độ dữ liệu cục bộ: không có máy chủ để nhận dạng giọng nói. */
 export class TranscriptUnavailableDataSource implements TranscriptRepository {
-  async generate(): Promise<GeneratedTranscript> {
-    throw new TranscriptError('not_configured');
-  }
   async generateFromFile(): Promise<GeneratedTranscript> {
     throw new TranscriptError('not_configured');
   }

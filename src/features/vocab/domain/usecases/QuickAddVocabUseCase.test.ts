@@ -22,7 +22,7 @@ describe('QuickAddVocabUseCase', () => {
     const r = await uc.execute({
       hz: '贵', py: ' guì ', vi: 'đắt', pos: 'Tính từ', hsk: 2,
       chars: [{ char: '贵', hv: 'Quý', mean: 'đắt', parts: [{ c: '贝', name: 'bối', mean: 'tiền' }], memo: '**Tiền** → đắt' }],
-      examples: [{ zh: '太贵了。', py: 'tài guì le.', vi: 'Đắt quá.', note: '04:31 trên YouTube' }],
+      examples: [{ zh: '太贵了。', py: 'tài guì le.', vi: 'Đắt quá.', note: 'Ví dụ do AI gợi ý' }],
     });
     expect(r.ok && r.value).toMatchObject({ hz: '贵', py: 'guì', status: 'draft', hsk: 2, ord: 5, examples: [{ zh: '太贵了。' }], chars: [{ parts: [{ c: '贝' }] }] });
   });

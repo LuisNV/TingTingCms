@@ -33,11 +33,11 @@ const SAMPLE = {
 };
 
 const http = { post: async () => ({ data: SAMPLE }) } as unknown as AxiosInstance;
-const req = { videoId: 'AbCdEfGhIjK', language: 'zh', start: 30, end: 90, translate: true };
+const req = { file: new Blob(['x'], { type: 'audio/mpeg' }), fileName: 'output.mp3', translate: true };
 
 describe('TranscriptRemoteDataSource — response mới (words.hsk + vocabulary)', () => {
   it('đọc words, vocabulary và chiết tự', async () => {
-    const t = await new TranscriptRemoteDataSource(http).generate(req);
+    const t = await new TranscriptRemoteDataSource(http).generateFromFile(req);
     expect(t.cues[0].words?.map((w) => [w.text, w.inHsk])).toEqual([
       ['熊猫', false], ['是', true], ['这', true], ['次', true], ['比赛', true], ['的', true], ['吉祥物', false],
     ]);
@@ -50,7 +50,7 @@ describe('TranscriptRemoteDataSource — response mới (words.hsk + vocabulary)
   });
 
   it('từ mới = hsk null và chưa có trong kho; giữ dấu câu; pinyin ghép liền', async () => {
-    const t = await new TranscriptRemoteDataSource(http).generate(req);
+    const t = await new TranscriptRemoteDataSource(http).generateFromFile(req);
     const cue = t.cues[0];
     expect(tokenizeCue(cue, new Set()).map((x) => x.text).join('')).toBe(cue.text);
     expect(findNewWords([cue], new Set()).map((w) => [w.hz, w.pinyin])).toEqual([['熊猫', 'xióngmāo'], ['吉祥物', 'jíxiángwù']]);
@@ -62,7 +62,7 @@ describe('generateFromFile', () => {
   it('gửi multipart file + translate tới /admin/audio/transcripts', async () => {
     let url = ''; let body: FormData | null = null;
     const h = { post: async (u: string, b: FormData) => { url = u; body = b; return { data: SAMPLE }; } } as unknown as AxiosInstance;
-    const t = await new TranscriptRemoteDataSource(h).generateFromFile({ file: new Blob(['x'], { type: 'audio/mpeg' }), fileName: 'output.mp3', translate: true });
+    const t = await new TranscriptRemoteDataSource(h).generateFromFile(req);
     expect(url).toBe('/admin/audio/transcripts');
     expect((body as unknown as FormData).get('translate')).toBe('true');
     expect(((body as unknown as FormData).get('file') as File).name).toBe('output.mp3');
